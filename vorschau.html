@@ -28,7 +28,7 @@
     <link rel="stylesheet" href="styles/fonts.css">
     <link rel="stylesheet" href="styles/general.css">
     <link rel="stylesheet" href="styles/home.css?v=teal8-20261111">
-    <link rel="stylesheet" href="styles/vorschau.css">
+    <link rel="stylesheet" href="styles/vorschau.css?v=rahmen9-20261205">
 
     <script type="application/ld+json">
       {
@@ -65,13 +65,120 @@
       function post_init() {
         init_video_showcase();
         init_slow_anchor_scroll(".hero-actions a[href^='#']");
+        init_vorschau_header();
+      }
+
+      function init_vorschau_header() {
+        const headerbox = document.getElementById("headerbox");
+        if (!headerbox) {
+          return;
+        }
+
+        // Renamed so toggle_menu() no longer swaps the text to "Schließen".
+        const label = headerbox.querySelector(".menu-toggle__label");
+        if (label) {
+          label.className = "menu-toggle__text";
+        }
+
+        headerbox.insertAdjacentHTML("beforeend", '<button class="nav-top" type="button" aria-label="Zum Seitenanfang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"></path></svg></button>');
+        headerbox.querySelector(".nav-top").addEventListener("click", function () {
+          const topButton = document.getElementById("to-top");
+          if (topButton) {
+            topButton.click();
+          }
+        });
+
+        init_two_color_bar(headerbox);
+      }
+
+      function init_two_color_bar(headerbox) {
+        const fill = headerbox.cloneNode(true);
+        fill.classList.add("headerbox-fill");
+        fill.setAttribute("aria-hidden", "true");
+        fill.inert = true;
+        fill.removeAttribute("id");
+        fill.querySelectorAll("[id]").forEach(function (element) {
+          element.removeAttribute("id");
+        });
+        headerbox.after(fill);
+
+        // Hover paints the item (in both layers) in the color opposite to the one covering most of it.
+        const copies = fill.querySelectorAll(".site-navigation a, .nav-top");
+        const items = headerbox.querySelectorAll(".site-navigation a, .nav-top");
+        function update_hover() {
+          const box = fill.getBoundingClientRect();
+          const edge = box.left + box.width * parseFloat(fill.style.getPropertyValue("--fill") || 0) / 100;
+          items.forEach(function (item, index) {
+            const active = item.matches(":hover, :focus-visible");
+            const rect = item.getBoundingClientRect();
+            const mostlyOrange = edge - rect.left > rect.width / 2;
+            [item, copies[index]].forEach(function (element) {
+              element.classList.toggle("hover-blue", active && mostlyOrange);
+              element.classList.toggle("hover-orange", active && !mostlyOrange);
+            });
+          });
+        }
+        items.forEach(function (item) {
+          ["pointerenter", "pointerleave", "focus", "blur"].forEach(function (type) {
+            item.addEventListener(type, update_hover);
+          });
+        });
+
+        const content = document.getElementById("content");
+        // The fill crosses into a menu item as soon as its section enters the screen, and is at
+        // the item's middle when the section covers half of it. The mobile bar
+        // shows no items, so there every section gets an equal share instead.
+        function update_fill() {
+          const box = fill.getBoundingClientRect();
+          const origin = content.getBoundingClientRect().top - content.scrollTop;
+          const links = fill.querySelectorAll(".site-navigation a");
+          const points = [[0, 0]];
+          links.forEach(function (link, index) {
+            const section = document.getElementById(link.hash.slice(1));
+            if (!section) {
+              return;
+            }
+            const rect = link.getBoundingClientRect();
+            const top = section.getBoundingClientRect().top - origin;
+            const left = rect.width ? (rect.left - box.left) / box.width : (index + 1) / (links.length + 1);
+            const width = rect.width ? rect.width / box.width : 1 / (links.length + 1);
+            points.push(
+              [top - content.clientHeight, left],
+              [top - content.clientHeight / 2, left + width / 2]
+            );
+          });
+          points.push([content.scrollHeight - content.clientHeight, 1]);
+          fill.style.setProperty("--fill", map_progress(points, content.scrollTop) * 100 + "%");
+          update_hover();
+
+          // Show the bar once 50px of the first section after the hero are on screen.
+          // Own class: common.js toggles is-visible at a later point, and sharing it made the bar stutter.
+          const first = document.getElementById("sound").getBoundingClientRect().top - origin;
+          const showAt = Math.max(first - content.clientHeight + 50, 50);
+          document.getElementById("header").classList.toggle("is-shown", content.scrollTop >= showAt);
+        }
+        content.addEventListener("scroll", update_fill, { passive: true });
+        window.addEventListener("resize", update_fill);
+        update_fill();
+      }
+
+      // Linear interpolation between [scroll position, fill ratio] points, sorted by scroll position.
+      function map_progress(points, position) {
+        for (let i = 1; i < points.length; i++) {
+          const from = points[i - 1];
+          const to = points[i];
+          if (position < to[0]) {
+            return from[1] + (to[1] - from[1]) * Math.max(position - from[0], 0) / (to[0] - from[0]);
+          }
+        }
+        return points[points.length - 1][1];
       }
 
       load_components(["header", "footer"]);
     </script>
   </head>
 
-  <body class="home is-loading">
+  <body class="home vorschau is-loading">
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <!-- Affinity stack: HSL shift -> Curves -> Recolor -> Brightness/Contrast -->
   <filter id="tl-teal" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
@@ -129,7 +236,6 @@
         <div class="section-inner">
           <div class="sound-heading">
             <div data-reveal>
-              <p class="eyebrow">Der Sound</p>
               <h2 id="sound-title">Jazz, Soul<br>&amp; <span class="font-baskerville">Hip-Hop.</span></h2>
             </div>
             <div data-reveal>
@@ -256,16 +362,9 @@
         </div>
       </section>
 
-      <div class="wide-portrait wide-portrait--dark" data-reveal>
-        <figure>
-          <img class="fx-teal" src="media/image/hero.webp" alt="" width="1920" height="1277" loading="lazy">
-        </figure>
-      </div>
-
       <section class="events" id="events" data-nav-section aria-labelledby="events-title">
         <div class="section-inner">
           <div class="events-heading" data-reveal>
-            <p class="eyebrow">Die Events</p>
             <h2 id="events-title">Live-Events</h2>
           </div>
 
@@ -325,10 +424,10 @@
       </section>
 
       <section class="band" id="band" data-nav-section aria-labelledby="band-title">
+        <img class="band-bg fx-teal" src="media/image/band-forest.webp" alt="" width="2400" height="1805" loading="lazy">
         <div class="section-inner">
           <div class="band-intro">
             <div data-reveal>
-              <p class="eyebrow">Das Trio</p>
               <h2 id="band-title">Drei Cousins.<br><span class="band-title-line">Eine <span class="font-baskerville">Klangsprache.</span></span></h2>
             </div>
             <div data-reveal>
@@ -378,7 +477,6 @@
       <section class="booking" id="kontakt" data-nav-section aria-labelledby="booking-title">
         <div class="booking-content">
           <div data-reveal>
-            <p class="eyebrow">Booking</p>
             <h2 id="booking-title">Euer Abend.<br>Unser Groove.</h2>
           </div>
 

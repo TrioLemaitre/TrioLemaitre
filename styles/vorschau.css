@@ -19,48 +19,84 @@
   --font-editorial: "ZT Formom", Georgia, serif;
 }
 
-.font-baskerville {
-  font-family: var(--font-editorial);
-}
-
 /* Aus home.css hierher verschoben (nur Vorschau): Teal-Poster-Look aus der Affinity-Textur (filter #tl-teal in vorschau.html) */
 .fx-teal {
   filter: url(#tl-teal);
 }
 
-.wide-portrait--dark {
-  width: 100%;
-  padding: clamp(1.5rem, 5vw, 4rem) var(--page-gutter);
+/* Waldfoto mit Teal-Filter als Hintergrund der Band-Section */
+.band {
+  position: relative;
+  isolation: isolate;
   background: #000;
 }
 
-.wide-portrait--dark figure {
-  max-width: var(--content-width);
-  margin: 0 auto;
-  border: 0;
+.band-bg {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-/* Überschriften komplett in ZT Formom, Laufweite normal */
-.statement-title,
-.statement-title em,
+.band-intro {
+  color: var(--color-paper);
+  text-shadow: 0 0 1.2rem rgba(0, 0, 0, 0.8), 0 0 0.3rem rgba(0, 0, 0, 0.6);
+}
+
+/* Dunkle Fläche, damit der kleine Text auf den hellen Bildstellen lesbar bleibt */
+.band-intro > div:last-child {
+  padding: 1.4rem;
+  background: rgba(0, 0, 0, 0.7);
+}
+
+/* Überschriften einheitlich in Gespenst, auch die Akzentwörter (Farbe bleibt) */
+h2 .font-baskerville {
+  font: inherit;
+}
+
+/* In Gespenst ist "Eine Klangsprache." zu breit für eine Zeile neben der Textspalte */
+.band-title-line {
+  white-space: normal;
+}
+
+/* Danke-Überschrift nach dem Absenden: common.js setzt Baskervville inline, daher !important */
+.booking-success-message h3 {
+  font-family: var(--font-display) !important;
+  font-style: normal !important;
+  font-weight: 900;
+}
+
+/* Einheitliche Laufweite für alle Headlines (home.css zieht sie enger) */
+.home main :is(h1, h2, h3) {
+  letter-spacing: -0.03em;
+}
+
+/* Schmales Zweispalten-Layout: "Klangsprache." würde sonst in die Textspalte ragen */
+@media (min-width: 801px) and (max-width: 1100px) {
+  .sound h2,
+  .band h2,
+  .booking-content h2 {
+    font-size: 7.5vw;
+  }
+}
+
+/* Ohne die enge Laufweite braucht "Klangsprache." mobil eine kleinere Schrift */
+@media (max-width: 520px) {
+  .sound h2,
+  .band h2,
+  .booking-content h2 {
+    font-size: clamp(2.4rem, 12.5vw, 4.4rem);
+  }
+}
+
+/* Abstand nach oben galt der entfernten Eyebrow */
 .sound h2,
 .events h2,
 .band h2,
-.formats h2,
-.format-card h3,
-.booking-content h2,
-.font-baskerville {
-  font-family: var(--font-editorial);
-  font-weight: 400;
-  letter-spacing: normal;
-}
-
-/* Die ch-Breiten waren auf Gespenst Black abgestimmt und erzwingen bei ZT Formom unnötige Umbrüche */
-.sound h2,
-.band h2,
-.formats h2,
 .booking-content h2 {
-  max-width: none;
+  margin-top: 0;
 }
 
 /* Booking-Formular: schwebende Labels statt Label + Platzhalter – pro Feld ist immer nur ein Text sichtbar */
@@ -124,4 +160,356 @@
   .booking-form .booking-form-group label {
     transition: none;
   }
+}
+
+/* Header only on the preview page: a floating two-color bar at the top.
+   The body.vorschau prefix outranks the styles in components/. */
+body.vorschau #header {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+/* Slide-in. [id] only raises specificity above the is-visible rule in components/. */
+.js body.vorschau #header[id] {
+  transform: translateY(calc(-100% - var(--header-top-offset))) scale(0.94);
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition: transform 700ms cubic-bezier(0.65, 0, 0.35, 1), opacity 500ms ease-in-out, visibility 0s linear 700ms;
+}
+
+.js body.vorschau #header[id].is-shown {
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+  transition: transform 1000ms cubic-bezier(0.65, 0, 0.35, 1), opacity 800ms ease-in-out, visibility 0s;
+}
+
+/* Replaced by the two-color bar below. */
+body.vorschau .scroll-progress,
+body.vorschau .to-top {
+  display: none;
+}
+
+/* Two layers: blue, and on top an orange copy clipped to the scroll progress. Text is black on both, except Booking. */
+body.vorschau #header .headerbox {
+  grid-template-columns: minmax(0, auto) auto auto;
+  background: var(--color-blue);
+  color: var(--color-ink);
+}
+
+body.vorschau #header .headerbox.headerbox-fill {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: var(--page-gutter);
+  left: var(--page-gutter);
+  width: auto; /* components/ sets 100%, which on an absolute layer includes the gutters */
+  background: var(--color-orange);
+  color: var(--color-ink);
+  pointer-events: none;
+  clip-path: inset(0 calc(100% - var(--fill, 0%)) 0 0);
+}
+
+body.vorschau #header.is-scrolled .headerbox {
+  box-shadow: 0 0.5rem 2rem rgba(23, 23, 20, 0.28);
+}
+
+body.vorschau .wordmark img {
+  width: clamp(9rem, 13vw, 14rem);
+  filter: brightness(0); /* the logo file is orange */
+}
+
+body.vorschau .headerbox-fill .wordmark {
+  position: relative;
+}
+
+body.vorschau .headerbox-fill .wordmark img {
+  visibility: hidden;
+}
+
+body.vorschau .headerbox-fill .wordmark::after {
+  position: absolute;
+  inset: 0 1rem;
+  background: currentColor;
+  -webkit-mask: url("../images/logo.svg") center / contain no-repeat;
+  mask: url("../images/logo.svg") center / contain no-repeat;
+  content: "";
+}
+
+body.vorschau .menu-toggle {
+  color: inherit;
+  font-weight: 900;
+}
+
+/* All items bold, no underline. */
+body.vorschau .site-navigation a {
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+body.vorschau .site-navigation a::after {
+  content: none;
+}
+
+/* Booking is always black; in the bar its text turns from orange to blue with the progress. */
+body.vorschau #header .headerbox .site-navigation a.nav-booking {
+  background: var(--color-ink);
+  color: var(--color-orange);
+}
+
+body.vorschau #header .headerbox.headerbox-fill .site-navigation a.nav-booking {
+  color: var(--color-blue);
+}
+
+body.vorschau .nav-top {
+  display: grid;
+  width: var(--header-row-height);
+  min-height: var(--header-row-height);
+  place-items: center;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+body.vorschau .nav-top svg {
+  width: 1.4rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: square;
+  stroke-width: 1.7;
+}
+
+/* Hover never changes borders (components/ turns them white). */
+body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top) {
+  border-left-color: rgba(23, 23, 20, 0.3);
+}
+
+/* Hover and focus paint the whole item in one color: the opposite of the color covering most of it.
+   JS sets the class on the item in both layers, so the split disappears. */
+@media (min-width: 801px) {
+  body.vorschau #header .headerbox :is(.site-navigation a:not(.nav-booking), .nav-top).hover-orange {
+    background: var(--color-orange);
+    color: var(--color-ink);
+  }
+
+  body.vorschau #header .headerbox :is(.site-navigation a:not(.nav-booking), .nav-top).hover-blue {
+    background: var(--color-blue);
+    color: var(--color-ink);
+  }
+}
+
+/* Mobile: compact bar, menu unfolds downwards in the look of the page footer (black, light text). */
+@media (max-width: 800px) {
+  body.vorschau .wordmark {
+    padding-inline: 0.75rem;
+  }
+
+  body.vorschau .wordmark img {
+    width: clamp(6rem, 30vw, 8rem);
+  }
+
+  body.vorschau .headerbox-fill .wordmark::after {
+    inset: 0 0.75rem;
+  }
+
+  body.vorschau .menu-toggle {
+    align-self: stretch;
+    gap: 0.75rem;
+    padding-inline: 0.75rem;
+    border-left: 1px solid rgba(23, 23, 20, 0.3);
+  }
+
+  body.vorschau .nav-top {
+    width: 3.25rem;
+    border-left: 1px solid rgba(23, 23, 20, 0.3);
+  }
+
+  body.vorschau .headerbox-fill .site-navigation {
+    display: none;
+  }
+
+  body.vorschau .site-navigation {
+    top: 100%;
+    padding-block: 0.6rem;
+    transform: none;
+    background: var(--color-ink);
+    color: var(--color-paper);
+    box-shadow: 0 0.75rem 2rem rgba(23, 23, 20, 0.12);
+    opacity: 1;
+    clip-path: inset(0 -3rem 100% -3rem);
+    transition: clip-path 320ms cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 320ms;
+  }
+
+  body.vorschau .site-navigation.is-open {
+    clip-path: inset(0 -3rem -3rem -3rem);
+    transition: clip-path 460ms cubic-bezier(0.16, 1, 0.3, 1), visibility 0s;
+  }
+
+  body.vorschau .site-navigation a {
+    min-height: 3.2rem;
+    justify-content: flex-start;
+    padding-inline: 1.25rem;
+    border-top: 0;
+    opacity: 0;
+    transform: translateY(-0.5rem);
+    transition: opacity 160ms ease, transform 160ms ease, color 180ms ease;
+  }
+
+  body.vorschau .site-navigation a:hover {
+    background: transparent;
+    color: var(--color-orange-bright);
+  }
+
+  body.vorschau .site-navigation.is-open a {
+    opacity: 1;
+    transform: none;
+    transition: opacity 320ms ease var(--delay), transform 420ms cubic-bezier(0.16, 1, 0.3, 1) var(--delay), color 180ms ease;
+  }
+
+  /* Top item first, following the direction the menu grows. */
+  body.vorschau .site-navigation a:nth-child(1) { --delay: 60ms; }
+  body.vorschau .site-navigation a:nth-child(2) { --delay: 105ms; }
+  body.vorschau .site-navigation a:nth-child(3) { --delay: 150ms; }
+  body.vorschau .site-navigation a:nth-child(4) { --delay: 195ms; }
+}
+
+/* Handgezeichnete Rahmen (media/frames) statt der geraden Borders, außer in der Booking-Section.
+   Das Element selbst ist durchsichtig. Eine Datei pro Rahmen: Fläche weiß, Striche schwarz darüber.
+   ::before (oben) nimmt nur das Weiße (Luminanz), also die Fläche ohne Striche, in --frame-bg.
+   ::after (darunter) nimmt die ganze Form in der Textfarbe und ist nur in den Strichen zu sehen; so fällt keine Füllfarbe neben die Linien.
+   Die SVGs sind so beschnitten, dass das gezeichnete Rechteck auf der Elementkante liegt; die Überstände ragen 6,82 % hinaus. */
+@property --frame-bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+:is(.button-link, .hero-intro, .ticket-box, .member-desc, .blitz-badge):not(.booking *) {
+  isolation: isolate;
+  border-color: transparent;
+  box-shadow: none;
+  /* Farbe kommt nur aus --frame-bg; !important, weil die alten Hover-Regeln sonst wieder ein Rechteck malen */
+  background: transparent !important;
+  transition: --frame-bg 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+:is(.button-link, .ticket-box, .blitz-badge):not(.booking *) {
+  position: relative;
+}
+
+:is(.button-link, .hero-intro, .ticket-box, .member-desc, .blitz-badge):not(.booking *)::before,
+:is(.button-link, .hero-intro, .ticket-box, .member-desc, .blitz-badge):not(.booking *)::after {
+  position: absolute;
+  inset: -6.82%;
+  pointer-events: none;
+  mask: var(--frame) center / 100% 100% no-repeat;
+  content: "";
+}
+
+:is(.button-link, .hero-intro, .ticket-box, .member-desc, .blitz-badge):not(.booking *)::before {
+  z-index: -1;
+  mask-mode: luminance;
+  background: var(--frame-bg);
+}
+
+:is(.button-link, .hero-intro, .ticket-box, .member-desc, .blitz-badge):not(.booking *)::after {
+  z-index: -2;
+  background: var(--frame-color, currentColor);
+}
+
+/* Flächenfarben (vorher background der Elemente) */
+.hero-actions .button-link { --frame-bg: var(--color-cream); }
+.hero-intro,
+.member-desc { --frame-bg: var(--color-blue); }
+.ticket-box--mail { --frame-bg: var(--color-orange-bright); }
+.ticket-box--phone { --frame-bg: var(--color-blue); }
+.blitz-badge {
+  --frame-bg: var(--color-yellow);
+  --frame-color: var(--color-ink);
+
+  animation-name: frame-blitz-flash;
+}
+
+@media (hover: hover) {
+  .hero-actions .button-link:hover { --frame-bg: var(--color-orange); }
+  .ticket-box:hover { --frame-bg: var(--color-paper); }
+}
+
+/* Wie blitz-flash in home.css, nur auf die Fläche statt auf background-color */
+@keyframes frame-blitz-flash {
+  0%, 62%, 74%, 100% {
+    --frame-bg: var(--color-yellow);
+    color: var(--color-ink);
+  }
+  64%, 70% {
+    --frame-bg: var(--color-ink);
+    color: var(--color-yellow);
+  }
+  67% {
+    --frame-bg: var(--color-paper);
+    color: var(--color-ink);
+  }
+}
+
+/* Feste Zuordnung, ein Eintrag pro Element in Seitenreihenfolge. Nebeneinander nie derselbe Rahmen. */
+
+/* Hero */
+.hero-actions .button-link:first-child {
+  --frame: url("../media/frames/frame-6.svg");
+}
+
+.hero-actions .button-link:last-child {
+  --frame: url("../media/frames/frame-2.svg");
+}
+
+.hero-intro {
+  --frame: url("../media/frames/frame-4.svg");
+}
+
+/* Live-Events */
+.blitz-badge {
+  --frame: url("../media/frames/frame-1.svg");
+}
+
+.ticket-box--mail {
+  --frame: url("../media/frames/frame-3.svg");
+}
+
+.ticket-box--phone {
+  --frame: url("../media/frames/frame-5.svg");
+}
+
+/* Das Trio */
+.member-card--1 .member-desc {
+  --frame: url("../media/frames/frame-2.svg");
+}
+
+.member-card--2 .member-desc {
+  --frame: url("../media/frames/frame-6.svg");
+}
+
+.member-card--3 .member-desc {
+  --frame: url("../media/frames/frame-4.svg");
+}
+
+/* Mobil: mehr Luft zwischen Hero-Text und Buttons, sonst kreuzen sich die überstehenden Linien */
+@media (max-width: 800px) {
+  .hero-intro {
+    bottom: 5.75rem;
+  }
+}
+
+@media (max-width: 340px) {
+  .hero-intro {
+    bottom: 9rem;
+  }
+}
+
+/* Etwas mehr Luft, damit sich die überstehenden Linien der Ticket-Boxen nicht kreuzen */
+.upcoming-tickets__actions {
+  gap: 1.75rem;
 }
