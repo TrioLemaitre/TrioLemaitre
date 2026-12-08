@@ -26,7 +26,8 @@
     user-select: none;
     -webkit-user-select: none;
     cursor: pointer;
-    filter: drop-shadow(0 -0.6rem 1.6rem rgba(23, 23, 20, 0.35));
+    /* box-shadow statt filter: drop-shadow; ein Filter rendert die geneigte Platte samt Schrift als Bild vor, das wirkt am Handy pixelig */
+    box-shadow: 0 -0.6rem 1.6rem rgba(23, 23, 20, 0.35);
     /* Erst ab der zweiten Sektion: fährt von unten ein */
     transform: translateY(80%) perspective(var(--perspektive)) rotateX(var(--neigung));
     visibility: hidden; /* eingefahren nicht per Tab erreichbar */
@@ -64,7 +65,6 @@
   }
 
   .platte-scheibe {
-    will-change: transform;
     background:
       /* Etikett mit Mittelloch */
       radial-gradient(circle closest-side, #171714 0 2.8%, transparent 3%),
