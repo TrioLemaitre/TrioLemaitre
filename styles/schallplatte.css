@@ -10,7 +10,7 @@
 
   .platte {
     --d: clamp(300px, min(96vw, 72vh), 520px);
-    /* Liegt geneigt wie auf einem Plattenteller. schallplatte.js liest beide Werte für den Drehwinkel beim Ziehen */
+    /* Liegt geneigt wie auf einem Plattenteller */
     --neigung: 40deg;
     --perspektive: 900px;
     position: fixed;
@@ -21,10 +21,10 @@
     height: var(--d);
     margin-left: calc(var(--d) / -2);
     border-radius: 50%;
-    touch-action: none;
+    touch-action: manipulation;
     user-select: none;
     -webkit-user-select: none;
-    cursor: grab;
+    cursor: pointer;
     filter: drop-shadow(0 -0.6rem 1.6rem rgba(23, 23, 20, 0.35));
     /* Erst ab der zweiten Sektion: fährt von unten ein */
     transform: translateY(80%) perspective(var(--perspektive)) rotateX(var(--neigung));
@@ -33,7 +33,7 @@
   }
 
   /* Ruhig: weit eingeschoben, nur der Rand mit den Wörtern schaut heraus.
-     --hub liest schallplatte.js mit, um die Plattenmitte beim Ziehen zu finden */
+     --hub schiebt sie hoch oder runter */
   .platte.is-shown {
     --hub: 9%;
     transform: translateY(var(--hub)) perspective(var(--perspektive)) rotateX(var(--neigung));
@@ -41,7 +41,7 @@
     transition-delay: 0s;
   }
 
-  /* Mit Maus-Hover, Tastaturfokus oder beim Drehen weiter ausgefahren, bis das Mittelloch zu sehen ist.
+  /* Mit Maus-Hover, Tastaturfokus oder aufgeklappt (Antippen) weiter ausgefahren, bis das Mittelloch zu sehen ist.
      Hover nur mit echter Maus: auf dem Handy bliebe es nach dem Antippen hängen */
   @media (hover: hover) {
     .platte.is-shown:hover { --hub: -16%; }
@@ -49,13 +49,11 @@
   .platte.is-shown:has(:focus-visible) { --hub: -16%; }
   /* Beim Scrollen wieder eingefahren, bis die Maus sich auf der Platte bewegt (schallplatte.js) */
   .platte.is-shown.is-eingefahren { --hub: 9%; }
-  .platte.is-shown.is-dragging { --hub: -16%; }
+  .platte.is-shown.is-offen { --hub: -16%; }
 
   @media (prefers-reduced-motion: reduce) {
     .platte { transition: none; }
   }
-
-  .platte.is-dragging { cursor: grabbing; }
 
   .platte-scheibe,
   .platte-glanz {

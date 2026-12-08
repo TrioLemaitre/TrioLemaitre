@@ -1,6 +1,5 @@
 // Vorschau, Header-Option "Platte": Navigation als Schallplatte unten am Rand (siehe styles/schallplatte.css).
-// Die Platte dreht beim Scrollen mit. Man kann sie auch selbst drehen: sie folgt dem Finger direkt,
-// und beim Loslassen scrollt die Seite zum Punkt, der oben steht.
+// Die Platte dreht beim Scrollen mit. Antippen klappt sie aus und zeigt alle Punkte zur Auswahl.
 document.addEventListener("DOMContentLoaded", function () {
   const content = document.getElementById("content");
   if (!content) {
@@ -34,12 +33,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // Stellung in Punkten (0 = Sound oben, 1 = Events oben ...), federnd zum Ziel
   let stand = 0, tempo = 0, ziel = 0;
-  let laeuft = false, letzteZeit = 0, aktiv = -1;
+  let laeuft = false, letzteZeit = 0, aktiv = -1, offen = false;
   let gesperrtBis = null, sperrTimer = 0; // nach dem Loslassen: Scroll darf das Ziel nicht überschreiben
 
   function zeichnen() {
     scheibe.style.transform = "rotate(" + (-stand * SCHRITT) + "deg)";
-    const n = Math.round(Math.min(Math.max(stand, 0), PUNKTE.length - 1));
+    // Aufgeklappt steht die Platte zwischen den Punkten: markiert bleibt die aktuelle Sektion
+    const n = Math.round(Math.min(Math.max(offen ? scroll_punkt() : stand, 0), PUNKTE.length - 1));
     if (n !== aktiv) {
       aktiv = n;
       links.forEach(function (link, i) {
@@ -97,9 +97,8 @@ document.addEventListener("DOMContentLoaded", function () {
   function beim_scrollen() {
     // Sichtbar, sobald die zweite Sektion die halbe Bildschirmhöhe erreicht
     nav.classList.toggle("is-shown", sektionen[0].getBoundingClientRect().top - content.getBoundingClientRect().top < content.clientHeight / 2);
-    if (!ziehen) {
-      nav.classList.add("is-eingefahren");
-    }
+    nav.classList.add("is-eingefahren");
+    schliessen();
     const punkt = scroll_punkt();
     if (gesperrtBis !== null) {
       if (Math.abs(punkt - gesperrtBis) > 0.01) {
@@ -107,12 +106,10 @@ document.addEventListener("DOMContentLoaded", function () {
       }
       entsperren();
     }
-    // Beim Scrollen direkt mitdrehen, ohne Feder (die gibt es nur beim Drehen von Hand)
-    if (!ziehen) {
-      stand = ziel = punkt;
-      tempo = 0;
-      zeichnen();
-    }
+    // Beim Scrollen direkt mitdrehen, ohne Feder (die gibt es nur beim Auf- und Zuklappen)
+    stand = ziel = punkt;
+    tempo = 0;
+    zeichnen();
   }
 
   function entsperren() {
@@ -120,121 +117,58 @@ document.addEventListener("DOMContentLoaded", function () {
     clearTimeout(sperrTimer);
   }
 
-  function gehe_zu(i) {
-    gesperrtBis = i;
-    clearTimeout(sperrTimer);
-    sperrTimer = setTimeout(function () { entsperren(); beim_scrollen(); }, 3000);
-    setze_ziel(i);
-    links[i].dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-    if (Math.abs(scroll_punkt() - i) < 0.01) {
-      entsperren();
-    }
-  }
-
   // Langsamer Anker-Scroll wie bei den Hero-Knöpfen (common.js)
   init_slow_anchor_scroll(".platte a");
 
-  // Drehen mit Finger oder Maus
-  let ziehen = null; // { lx, roh, bewegt, n, x, y }
-
-  // Bildschirmpunkt -> Winkel auf der geneigten Platte (0 = oben, im Uhrzeigersinn).
-  // Die Neigung dreht um die Plattenmitte, die bleibt also an ihrer ungeneigten Stelle.
-  function winkel(event) {
-    const stil = getComputedStyle(nav);
-    const d = parseFloat(stil.width);
-    const t = parseFloat(stil.getPropertyValue("--neigung")) * Math.PI / 180;
-    const p = parseFloat(stil.getPropertyValue("--perspektive"));
-    const xs = event.clientX - innerWidth / 2;
-    const hub = parseFloat(stil.getPropertyValue("--hub")) / 100 * d || 0;
-    const ys = event.clientY - (innerHeight - parseFloat(stil.bottom) - d / 2 + hub);
-    // Perspektive umkehren: ys = y·cos t · p / (p − y·sin t), xs = x · p / (p − y·sin t)
-    const y = ys * p / (p * Math.cos(t) + ys * Math.sin(t));
-    const x = xs * (p - y * Math.sin(t)) / p;
-    return Math.atan2(x, -y) * 180 / Math.PI;
+  // Antippen der Platte (nicht eines Worts): ausklappen und so drehen, dass alle Punkte mittig zu sehen sind.
+  // Scrollen, ein Wort wählen oder woanders hintippen klappt sie wieder zu.
+  function oeffnen() {
+    offen = true;
+    nav.classList.add("is-offen");
+    nav.classList.remove("is-eingefahren");
+    entsperren();
+    setze_ziel((PUNKTE.length - 1) / 2);
   }
 
-  // Maus auf der Platte oder Tastatur: wieder ausfahren dürfen (Finger fährt sie nicht aus)
+  function schliessen() {
+    if (!offen) {
+      return;
+    }
+    offen = false;
+    nav.classList.remove("is-offen");
+    setze_ziel(gesperrtBis !== null ? gesperrtBis : scroll_punkt());
+  }
+
+  nav.addEventListener("click", function (event) {
+    const link = event.target.closest("a");
+    if (!link) {
+      if (offen) { schliessen(); } else { oeffnen(); }
+      return;
+    }
+    // Echte Klicks auf Links sperren das Ziel, damit der Anker-Scroll die Platte nicht zurückdreht
+    if (event.isTrusted) {
+      gesperrtBis = Number(link.dataset.i);
+      clearTimeout(sperrTimer);
+      sperrTimer = setTimeout(function () { entsperren(); beim_scrollen(); }, 3000);
+      setze_ziel(gesperrtBis);
+      offen = false;
+      nav.classList.remove("is-offen");
+    }
+  }, true);
+
+  document.addEventListener("pointerdown", function (event) {
+    if (!nav.contains(event.target)) {
+      schliessen();
+    }
+  });
+
+  // Maus auf der Platte oder Tastatur: per Hover/Fokus wieder ausfahren dürfen
   nav.addEventListener("pointermove", function (event) {
     if (event.pointerType === "mouse") {
       nav.classList.remove("is-eingefahren");
     }
   });
   nav.addEventListener("focusin", function () { nav.classList.remove("is-eingefahren"); });
-
-  nav.addEventListener("pointerdown", function (event) {
-    if (event.button !== 0) {
-      return;
-    }
-    ziehen = { lx: event.clientX, roh: stand, bewegt: 0, n: Math.round(stand), x: event.clientX, y: event.clientY };
-    entsperren();
-  });
-
-  nav.addEventListener("pointermove", function (event) {
-    if (!ziehen) {
-      return;
-    }
-    // Nur waagerechtes Wischen dreht: rechts = im Uhrzeigersinn, egal wo der Finger liegt.
-    // So bleibt die Richtung auch stabil, während die Platte beim Drehen hochfährt
-    // (über den Winkel zur Mitte drehte es dabei, nahe der Mitte und unterhalb falsch herum).
-    // Maßstab: die Wörter laufen auf 40 % des Durchmessers
-    const delta = (event.clientX - ziehen.lx) / (0.4 * nav.offsetWidth) * 180 / Math.PI;
-    ziehen.lx = event.clientX;
-    ziehen.bewegt = Math.max(ziehen.bewegt, Math.hypot(event.clientX - ziehen.x, event.clientY - ziehen.y));
-    if (ziehen.bewegt < 6) {
-      return;
-    }
-    // Erst jetzt einfangen: sonst landet ein Tippen auf einem Link nicht beim Link
-    if (!nav.classList.contains("is-dragging")) {
-      nav.classList.add("is-dragging");
-      nav.classList.remove("is-eingefahren");
-      nav.setPointerCapture(event.pointerId);
-    }
-    ziehen.roh = Math.min(Math.max(ziehen.roh - delta / SCHRITT, -0.4), PUNKTE.length - 0.6);
-    const n = Math.min(Math.max(Math.round(ziehen.roh), 0), PUNKTE.length - 1);
-    if (n !== ziehen.n) {
-      ziehen.n = n;
-      if (navigator.vibrate) {
-        navigator.vibrate(4);
-      }
-    }
-    stand = ziel = ziehen.roh;
-    tempo = 0;
-    zeichnen();
-  });
-
-  function loslassen(event) {
-    if (!ziehen) {
-      return;
-    }
-    const war = ziehen;
-    ziehen = null;
-    nav.classList.remove("is-dragging");
-    if (war.bewegt >= 6) {
-      gehe_zu(war.n);
-      return;
-    }
-    // Tippen: der Link selbst bekommt seinen Klick; daneben auf die Platte -> nächster Punkt in der Richtung
-    if (event.type === "pointerup" && !event.target.closest("a")) {
-      const versatz = -winkel(event) / SCHRITT;
-      const i = Math.min(Math.max(Math.round(stand - versatz), 0), PUNKTE.length - 1);
-      gehe_zu(i);
-    } else {
-      setze_ziel(scroll_punkt());
-    }
-  }
-  nav.addEventListener("pointerup", loslassen);
-  nav.addEventListener("pointercancel", loslassen);
-
-  // Nach einem Dreh-Zug keinen Link-Klick auslösen; echte Klicks auf Links sperren das Ziel
-  nav.addEventListener("click", function (event) {
-    const link = event.target.closest("a");
-    if (event.isTrusted && link) {
-      gesperrtBis = Number(link.dataset.i);
-      clearTimeout(sperrTimer);
-      sperrTimer = setTimeout(function () { entsperren(); beim_scrollen(); }, 3000);
-      setze_ziel(gesperrtBis);
-    }
-  }, true);
 
   content.addEventListener("scroll", beim_scrollen, { passive: true });
   window.addEventListener("resize", beim_scrollen);
