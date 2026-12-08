@@ -4,7 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>Trio Lemaître</title>
+    <meta name="robots" content="noindex, nofollow">
+    <title>Trio Lemaître – Vorschau</title>
     <meta name="description" content="Trio Lemaître verbindet Jazz, Soul und Hip-Hop zu einem urbanen Livesound aus Geige, Gitarre, Bass, Gesang, Rap und Improvisation. Jetzt für Festival, Konzert oder Event anfragen.">
     <meta name="keywords" content="Trio Lemaître, Band, Jazz, Soul, Hip-Hop, Liveband, Festival, Konzert, Event, Booking">
     <meta name="theme-color" content="#79a8ba">
@@ -20,7 +21,6 @@
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
 
-    <meta name="robots" content="noindex, nofollow">
     <link rel="icon" href="images/internal/favicon.svg" type="image/svg+xml">
     <link rel="preload" as="image" href="media/image/hero.webp" fetchpriority="high">
     <link rel="preload" as="fetch" href="components/header.html" crossorigin>
@@ -28,7 +28,90 @@
     <link rel="stylesheet" href="styles/fonts.css">
     <link rel="stylesheet" href="styles/general.css">
     <link rel="stylesheet" href="styles/home.css?v=teal8-20261111">
-    <link rel="stylesheet" href="styles/vorschau.css?v=rahmen9-20261205">
+    <style>
+      /* Varianten: Elemente mit nur-<variante> erscheinen nur in dieser Variante */
+      html:not(.variante-live) .nur-live,
+      html:not(.variante-vorschau) .nur-vorschau { display: none !important; }
+
+      /* Oben links: Kreis L/V wechselt die Variante */
+      .varianten-umschalter {
+        position: fixed; left: 12px; top: 12px; z-index: 999; /* unter dem Custom Cursor (1000) */
+        display: flex; gap: 6px; font: 600 12px/1 system-ui, sans-serif;
+      }
+      .varianten-umschalter button {
+        height: 30px; min-width: 30px; padding: 0 12px; border: 0; border-radius: 999px; cursor: pointer;
+        background: rgba(20, 20, 20, 0.85); color: #fff; font: inherit;
+      }
+      .varianten-umschalter .variante-wahl { padding: 0; }
+      .varianten-umschalter button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    </style>
+    <script>
+      // Vorschauseite: Kopie der Startseite mit Umschalter oben links zwischen Live und Vorschau.
+      // Die echte Startseite (index.html) bleibt davon unberührt.
+      const VARIANTEN = { live: ["Live", "L"], vorschau: ["Vorschau", "V"] }; // [Beschriftung, Kürzel im eingefahrenen Kreis]
+      function gespeichert(schluessel, erlaubt, standard) {
+        let wert = null;
+        try { wert = localStorage.getItem(schluessel); } catch (e) {}
+        return Object.hasOwn(erlaubt, wert) ? wert : standard;
+      }
+      const VARIANTE = gespeichert("tl-variante", VARIANTEN, "vorschau");
+      document.documentElement.classList.add("variante-" + VARIANTE);
+
+      if (VARIANTE !== "live") {
+        // document.write, damit die Styles vor dem ersten Rendern da sind (kein Aufblitzen der Live-Optik)
+        document.write('<link rel="stylesheet" href="styles/vorschau.css?v=menuschieben-20261208">'
+          + '<link rel="stylesheet" href="styles/fade-sections.css">'
+          + '<script src="fade-sections.js"><\/script>'
+          // Handy: Schallplatte statt Leiste (Media Query in schallplatte.css)
+          + '<link rel="stylesheet" href="styles/schallplatte.css?v=handy-20261208"><script src="schallplatte.js"><\/script>');
+      }
+
+      // Scrollstelle merken und neu laden
+      function neu_laden(schluessel, wert) {
+        try {
+          localStorage.setItem(schluessel, wert);
+          sessionStorage.setItem("tl-scroll", JSON.stringify(scroll_stelle()));
+        } catch (e) {}
+        location.reload();
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        const leiste = document.createElement("div");
+        leiste.className = "varianten-umschalter";
+        const andere = VARIANTE === "live" ? "vorschau" : "live";
+        leiste.innerHTML = '<button type="button" class="variante-wahl" aria-label="Zu ' + VARIANTEN[andere][0] + ' wechseln">' + VARIANTEN[VARIANTE][1] + '</button>';
+        leiste.querySelector(".variante-wahl").addEventListener("click", function () {
+          neu_laden("tl-variante", andere);
+        });
+        document.body.appendChild(leiste);
+      });
+
+      // Scrollstelle als Sektion + Anteil merken statt in Pixeln, weil die Varianten unterschiedlich hoch sind
+      function scroll_stelle() {
+        const content = document.getElementById("content");
+        const oben = content.getBoundingClientRect().top;
+        const sektionen = Array.from(content.querySelectorAll(":scope > section[id]"));
+        const sektion = sektionen.find(function (s) { return s.getBoundingClientRect().bottom > oben; }) || sektionen[0];
+        const rect = sektion.getBoundingClientRect();
+        return { id: sektion.id, anteil: (oben - rect.top) / rect.height };
+      }
+
+      window.addEventListener("load", function () {
+        let stelle = null;
+        try {
+          stelle = JSON.parse(sessionStorage.getItem("tl-scroll"));
+          sessionStorage.removeItem("tl-scroll");
+        } catch (e) {}
+        const content = document.getElementById("content");
+        const sektion = stelle && document.getElementById(stelle.id);
+        if (!content || !sektion) {
+          return;
+        }
+        const rect = sektion.getBoundingClientRect();
+        const ziel = content.scrollTop + rect.top - content.getBoundingClientRect().top + stelle.anteil * rect.height;
+        content.scrollTo({ top: ziel, behavior: "instant" });
+      });
+    </script>
 
     <script type="application/ld+json">
       {
@@ -65,7 +148,15 @@
       function post_init() {
         init_video_showcase();
         init_slow_anchor_scroll(".hero-actions a[href^='#']");
-        init_vorschau_header();
+        // Header-Links zeigen auf index.html: hier auf dieser Seite bleiben
+        document.querySelectorAll('#header a[href^="index.html#"]').forEach(function (link) {
+          link.setAttribute("href", link.hash);
+        });
+        if (VARIANTE !== "live") {
+          init_vorschau_header();
+          // erst hier starten, damit in Live das versteckte Video nicht lädt
+          document.querySelector(".hero-video").play();
+        }
       }
 
       function init_vorschau_header() {
@@ -80,6 +171,17 @@
           label.className = "menu-toggle__text";
         }
 
+        // Artikel in eigenem span: das Vollbild-Menü auf dem Handy zeigt nur "Sound", "Events" ...
+        headerbox.querySelectorAll(".site-navigation a").forEach(function (link) {
+          const text = link.firstChild;
+          const treffer = text && text.nodeType === Node.TEXT_NODE && text.textContent.match(/^(\s*(?:Der|Die|Das) )(.*)$/s);
+          if (treffer) {
+            text.textContent = treffer[2];
+            link.insertAdjacentHTML("afterbegin", '<span class="nav-artikel">' + treffer[1] + '</span>');
+          }
+        });
+        init_menu_fit(headerbox.querySelector(".site-navigation"));
+
         headerbox.insertAdjacentHTML("beforeend", '<button class="nav-top" type="button" aria-label="Zum Seitenanfang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"></path></svg></button>');
         headerbox.querySelector(".nav-top").addEventListener("click", function () {
           const topButton = document.getElementById("to-top");
@@ -89,6 +191,30 @@
         });
 
         init_two_color_bar(headerbox);
+      }
+
+      // Handy-Vollbild-Menü: alle Wörter gleich groß, das breiteste füllt die Breite
+      function init_menu_fit(nav) {
+        if (!nav) {
+          return;
+        }
+        const handy = matchMedia("(max-width: 800px)");
+        function fit() {
+          if (!handy.matches) {
+            nav.style.removeProperty("--menu-size");
+            return;
+          }
+          nav.style.setProperty("--menu-size", "100px");
+          const stil = getComputedStyle(nav);
+          const platz = nav.clientWidth - parseFloat(stil.paddingLeft) - parseFloat(stil.paddingRight);
+          const breitestes = Math.max.apply(null, Array.from(nav.querySelectorAll("a"), function (a) { return a.scrollWidth; }));
+          nav.style.setProperty("--menu-size", Math.floor(100 * platz / breitestes * 10) / 10 + "px");
+        }
+        window.addEventListener("resize", fit);
+        // Beim Öffnen neu messen: beim Laden ist die Schrift evtl. noch nicht da
+        document.getElementById("menu-toggle").addEventListener("click", fit);
+        document.fonts.ready.then(fit);
+        fit();
       }
 
       function init_two_color_bar(headerbox) {
@@ -178,7 +304,13 @@
     </script>
   </head>
 
-  <body class="home vorschau is-loading">
+  <body class="home is-loading">
+    <script>
+      // vorschau.css hängt an body.vorschau
+      if (VARIANTE !== "live") {
+        document.body.classList.add("vorschau");
+      }
+    </script>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <!-- Affinity stack: HSL shift -> Curves -> Recolor -> Brightness/Contrast -->
   <filter id="tl-teal" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
@@ -206,6 +338,8 @@
         <div class="hero-media" aria-hidden="true">
           <img class="hero-image hero-image--mono" src="media/image/hero.webp" alt="" width="1920" height="1277" fetchpriority="high">
           <img class="hero-image hero-image--color" src="media/image/hero.webp" alt="" width="1920" height="1277">
+          <!-- Vorschau: das Sunny-Video mit Teal-Filter statt des Fotos -->
+          <video class="hero-video fx-teal nur-vorschau" src="media/video/sunny.mp4" poster="media/image/video-poster.webp" muted loop playsinline preload="none"></video>
         </div>
 
         <figure class="hero-portrait">
@@ -236,6 +370,7 @@
         <div class="section-inner">
           <div class="sound-heading">
             <div data-reveal>
+              <p class="eyebrow nur-live">Der Sound</p>
               <h2 id="sound-title">Jazz, Soul<br>&amp; <span class="font-baskerville">Hip-Hop.</span></h2>
             </div>
             <div data-reveal>
@@ -365,17 +500,18 @@
       <section class="events" id="events" data-nav-section aria-labelledby="events-title">
         <div class="section-inner">
           <div class="events-heading" data-reveal>
+            <p class="eyebrow nur-live">Die Events</p>
             <h2 id="events-title">Live-Events</h2>
           </div>
 
           <div class="events-list" data-reveal>
-            <article class="upcoming-event" id="upcoming" aria-labelledby="upcoming-title">
+            <article class="upcoming-event" id="upcoming" aria-label="Live im Hofgut Rosenau">
               <figure class="upcoming-flyer">
                 <img src="media/image/flyer-rosenau-2026-11-04.webp" alt="Flyer: Trio Lemaître live im Hofgut Rosenau, Tübingen, Mittwoch 4.11.26, 19 Uhr" width="900" height="1600" loading="lazy">
               </figure>
 
               <div class="upcoming-details">
-                <h3 class="blitz-badge" id="upcoming-title">
+                <h3 class="blitz-badge nur-vorschau">
                   <svg class="blitz-badge__bolt" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M13.5 1 4 13.5h6.5L9 23l11-13.5h-6.8z"/></svg>
                   <span>Upcoming Event</span>
                 </h3>
@@ -420,14 +556,48 @@
               </div>
             </article>
           </div>
+
+          <!-- Archiv vergangener Konzerte: neuester Flyer zuerst; Breite ergibt sich aus dem Seitenverhältnis des Bildes -->
+          <div class="past-shows nur-vorschau" data-reveal>
+            <ul class="past-shelf">
+              <li class="past-show is-open">
+                <button type="button" aria-expanded="true">
+                  <img src="media/image/flyer-rosenau-2026-11-04.webp" alt="Flyer: Trio Lemaître live im Hofgut Rosenau, Tübingen, 4.11.26" width="900" height="1600" loading="lazy">
+                </button>
+              </li>
+              <li class="past-show">
+                <button type="button" aria-expanded="false">
+                  <img src="media/image/flyer-piccolo-2026-05-14.webp" alt="Flyer: Trio Lemaître, Blues Jazz Hip Hop im Piccolo Sole d'Oro, Tübingen, 14.05.26, 17:30" width="800" height="1600" loading="lazy">
+                </button>
+              </li>
+            </ul>
+            <h3 class="past-shows__title">Vergangene Konzerte</h3>
+          </div>
+          <script>
+            // Fächer: Hover (Desktop) oder Tippen/Tab (überall) holt einen Flyer nach vorn
+            document.querySelectorAll(".past-show button").forEach(function (button) {
+              function open() {
+                document.querySelectorAll(".past-show").forEach(function (show) {
+                  const isThis = show === button.parentElement;
+                  show.classList.toggle("is-open", isThis);
+                  show.firstElementChild.setAttribute("aria-expanded", isThis);
+                });
+              }
+              button.addEventListener("click", open);
+              button.addEventListener("focus", open);
+              button.addEventListener("mouseenter", function () {
+                if (matchMedia("(hover: hover)").matches) open();
+              });
+            });
+          </script>
         </div>
       </section>
 
       <section class="band" id="band" data-nav-section aria-labelledby="band-title">
-        <img class="band-bg fx-teal" src="media/image/band-forest.webp" alt="" width="2400" height="1805" loading="lazy">
         <div class="section-inner">
           <div class="band-intro">
             <div data-reveal>
+              <p class="eyebrow nur-live">Das Trio</p>
               <h2 id="band-title">Drei Cousins.<br><span class="band-title-line">Eine <span class="font-baskerville">Klangsprache.</span></span></h2>
             </div>
             <div data-reveal>
@@ -477,7 +647,8 @@
       <section class="booking" id="kontakt" data-nav-section aria-labelledby="booking-title">
         <div class="booking-content">
           <div data-reveal>
-            <h2 id="booking-title">Euer Abend.<br>Unser Groove.</h2>
+            <p class="eyebrow nur-live">Booking</p>
+            <h2 id="booking-title">Euer Abend. <br class="nur-vorschau">Unser Groove.</h2>
           </div>
 
           <div class="booking-bottom" data-reveal>
@@ -500,32 +671,32 @@
 
               <!-- Name Input -->
               <div class="booking-form-group">
-                <input type="text" id="bookingName" name="name" class="booking-form-control" required autocomplete="name" placeholder=" ">
                 <label for="bookingName">Name / Veranstalter</label>
+                <input type="text" id="bookingName" name="name" class="booking-form-control" required autocomplete="name" placeholder="Euer Name">
               </div>
 
               <!-- Email Input -->
               <div class="booking-form-group">
-                <input type="email" id="bookingEmail" name="email" class="booking-form-control" required autocomplete="email" placeholder=" ">
                 <label for="bookingEmail">E-Mail</label>
+                <input type="email" id="bookingEmail" name="email" class="booking-form-control" required autocomplete="email" placeholder="e-mail@beispiel.de">
               </div>
 
               <!-- Datum & Ort Row -->
               <div class="booking-form-row">
                 <div class="booking-form-group">
-                  <input type="text" id="bookingDate" name="date" class="booking-form-control" autocomplete="off" placeholder=" ">
-                  <label for="bookingDate">Datum <small>(optional)</small></label>
+                  <label for="bookingDate">Datum <small class="nur-vorschau">(optional)</small></label>
+                  <input type="text" id="bookingDate" name="date" class="booking-form-control" autocomplete="off" placeholder="TT.MM.JJJJ">
                 </div>
                 <div class="booking-form-group">
-                  <input type="text" id="bookingLocation" name="location" class="booking-form-control" required autocomplete="address-level2" placeholder=" ">
                   <label for="bookingLocation">Ort / Stadt</label>
+                  <input type="text" id="bookingLocation" name="location" class="booking-form-control" required autocomplete="address-level2" placeholder="z.B. Berlin">
                 </div>
               </div>
 
               <!-- Message TextArea -->
               <div class="booking-form-group">
-                <textarea id="bookingMessage" name="message" class="booking-form-control" required placeholder=" "></textarea>
-                <label for="bookingMessage">Erzählt uns vom Event</label>
+                <label for="bookingMessage"><span class="nur-live">Details zum Event</span><span class="nur-vorschau">Erzählt uns vom Event</span></label>
+                <textarea id="bookingMessage" name="message" class="booking-form-control" required placeholder="Erzählt uns ein bisschen von der geplanten Veranstaltung (Rahmen, Dauer...)"></textarea>
               </div>
 
               <!-- Datenschutz Checkbox -->
@@ -542,6 +713,16 @@
                 </button>
               </div>
             </form>
+            <script>
+              // Vorschau: schwebende Labels brauchen das Label hinter dem Feld und einen leeren Platzhalter
+              if (VARIANTE !== "live") {
+                document.querySelectorAll("#bookingForm .booking-form-group").forEach(function (group) {
+                  const control = group.querySelector(".booking-form-control");
+                  control.placeholder = " ";
+                  control.after(group.querySelector("label"));
+                });
+              }
+            </script>
           </div>
         </div>
 

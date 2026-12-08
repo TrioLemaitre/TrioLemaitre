@@ -1,0 +1,123 @@
+/* Vorschau: auf dem Handy ist die Schallplatte die Navigation, ragt unten mittig ins Bild (schallplatte.js).
+   Am Desktop bleibt die obere Leiste. */
+.platte { display: none; }
+
+@media (max-width: 800px) {
+  /* Die Platte ersetzt die obere Leiste */
+  #header { display: none !important; }
+
+  .platte { display: block; }
+
+  .platte {
+    --d: clamp(300px, min(96vw, 72vh), 520px);
+    /* Liegt geneigt wie auf einem Plattenteller. schallplatte.js liest beide Werte für den Drehwinkel beim Ziehen */
+    --neigung: 40deg;
+    --perspektive: 900px;
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--d) * -0.56); /* Grundstellung, --hub schiebt sie hoch oder runter */
+    z-index: 60;
+    width: var(--d);
+    height: var(--d);
+    margin-left: calc(var(--d) / -2);
+    border-radius: 50%;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+    filter: drop-shadow(0 -0.6rem 1.6rem rgba(23, 23, 20, 0.35));
+    /* Erst ab der zweiten Sektion: fährt von unten ein */
+    transform: translateY(80%) perspective(var(--perspektive)) rotateX(var(--neigung));
+    visibility: hidden; /* eingefahren nicht per Tab erreichbar */
+    transition: transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 500ms;
+  }
+
+  /* Ruhig: weit eingeschoben, nur der Rand mit den Wörtern schaut heraus.
+     --hub liest schallplatte.js mit, um die Plattenmitte beim Ziehen zu finden */
+  .platte.is-shown {
+    --hub: 9%;
+    transform: translateY(var(--hub)) perspective(var(--perspektive)) rotateX(var(--neigung));
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
+  /* Beim Hovern, Fokus oder Drehen weiter ausgefahren, bis das Mittelloch zu sehen ist */
+  .platte.is-shown:hover,
+  .platte.is-shown:focus-within,
+  .platte.is-shown.is-dragging {
+    --hub: -16%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .platte { transition: none; }
+  }
+
+  .platte.is-dragging { cursor: grabbing; }
+
+  .platte-scheibe,
+  .platte-glanz {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+  }
+
+  .platte-scheibe {
+    will-change: transform;
+    background:
+      /* Etikett mit Mittelloch */
+      radial-gradient(circle closest-side, #171714 0 2.8%, transparent 3%),
+      radial-gradient(circle closest-side, var(--color-orange) 0 36%, #111 36.6% 39%, transparent 39.3%),
+      /* Ungleichmäßiger Schimmer in den Rillen: dreht mit, daran sieht man die Bewegung */
+      conic-gradient(from 20deg, rgba(255, 255, 255, 0.07) 0 3%, transparent 6% 17%, rgba(255, 255, 255, 0.11) 21%, transparent 26% 38%,
+        rgba(255, 255, 255, 0.05) 41% 44%, transparent 48% 61%, rgba(255, 255, 255, 0.1) 66%, transparent 70% 83%, rgba(255, 255, 255, 0.06) 88%, transparent 93%, rgba(255, 255, 255, 0.07) 100%),
+      /* Rillen */
+      repeating-radial-gradient(circle, #0e0e0d 0 2px, #3a3a35 3px 4px, #0e0e0d 5px 6.5px),
+      #151513;
+  }
+
+  /* Lichtreflex dreht nicht mit, so wirkt die Rotation echt */
+  .platte-glanz {
+    pointer-events: none;
+    background:
+      conic-gradient(from 0deg, transparent 0 8%, rgba(255, 255, 255, 0.12) 13%, transparent 19% 58%, rgba(255, 255, 255, 0.09) 63%, transparent 69%),
+      radial-gradient(circle closest-side, transparent 97%, rgba(255, 255, 255, 0.18) 99%, transparent 100%);
+  }
+
+  .platte svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .platte a {
+    cursor: pointer;
+    outline: none;
+  }
+
+  .platte text {
+    fill: rgba(244, 237, 224, 0.55);
+    font-family: var(--font-display);
+    font-size: 13.5px; /* in viewBox-Einheiten (Platte = 200) */
+    font-weight: 600;
+    text-transform: uppercase;
+    transition: fill 200ms ease;
+  }
+
+  .platte a.is-active text { fill: var(--color-orange-bright); }
+
+  .platte a:focus-visible text {
+    fill: #fff;
+    text-decoration: underline;
+  }
+
+  @media (hover: hover) {
+    .platte a:hover text { fill: #fff; }
+  }
+
+  /* Platz unten, damit der Seitenschluss nicht hinter der Platte verschwindet */
+  #footer {
+    padding-bottom: calc(clamp(300px, min(96vw, 72vh), 520px) * 0.3);
+  }
+}

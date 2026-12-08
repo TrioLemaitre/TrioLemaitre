@@ -1,0 +1,41 @@
+/* Fade-Sections: Hintergrund blendet zwischen Sektionsfarben über, Inhalte blenden aus/ein.
+   Aktiv nur, wenn fade-sections.js die Klasse setzt. Ausschalten: <link> und <script> in der HTML entfernen. */
+
+/* Übergänge erst nach dem ersten Aufbau (Klasse is-ready), damit beim Laden nichts einblendet */
+html.fade-sections.is-ready #content {
+  transition: background-color 900ms ease, opacity 300ms ease;
+}
+
+/* Sektionen nach der Hero werden durchsichtig, die Farbe liegt auf #content */
+html.fade-sections #content > section:not(.hero) {
+  background: transparent;
+}
+
+html.fade-sections #content > section:not(.hero) > * {
+  opacity: 0;
+}
+
+html.fade-sections.is-ready #content > section:not(.hero) > * {
+  transition: opacity 600ms ease;
+}
+
+html.fade-sections #content > section.is-current > * {
+  opacity: 1;
+}
+
+/* Hero blendet als Ganzes aus (samt Blau), darunter liegt schon das Grau der nächsten Section */
+html.fade-sections #content > section.hero:not(.is-current) {
+  opacity: 0;
+}
+
+html.fade-sections.is-ready #content > section.hero {
+  transition: opacity 600ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.fade-sections.is-ready #content,
+  html.fade-sections.is-ready #content > section.hero,
+  html.fade-sections.is-ready #content > section > * {
+    transition: none;
+  }
+}

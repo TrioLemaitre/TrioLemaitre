@@ -24,36 +24,46 @@
   filter: url(#tl-teal);
 }
 
-/* Waldfoto mit Teal-Filter als Hintergrund der Band-Section */
-.band {
-  position: relative;
-  isolation: isolate;
-  background: #000;
+/* Hero: das Sunny-Video mit Teal-Filter statt des Fotos, ohne Loch im Porträt am Cursor.
+   Harte Kante zur nächsten Sektion: die Hero blendet nicht aus (fade-sections.css; [id] schlägt dessen Regel), sie scrollt einfach weg. */
+.hero-image {
+  display: none;
 }
 
-.band-bg {
+.hero-video {
   position: absolute;
-  z-index: -1;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.band-intro {
-  color: var(--color-paper);
-  text-shadow: 0 0 1.2rem rgba(0, 0, 0, 0.8), 0 0 0.3rem rgba(0, 0, 0, 0.6);
+html.fade-sections #content > section.hero[id]:not(.is-current) {
+  opacity: 1;
 }
 
-/* Dunkle Fläche, damit der kleine Text auf den hellen Bildstellen lesbar bleibt */
-.band-intro > div:last-child {
-  padding: 1.4rem;
-  background: rgba(0, 0, 0, 0.7);
+/* Ohne Tönung und Linie unten */
+.hero {
+  border-bottom: 0;
+}
+
+.hero::after {
+  content: none;
+}
+
+.hero-portrait.has-spotlight {
+  mask-image: none;
+  -webkit-mask-image: none;
 }
 
 /* Überschriften einheitlich in Gespenst, auch die Akzentwörter (Farbe bleibt) */
 h2 .font-baskerville {
   font: inherit;
+}
+
+/* Sound-Überschrift komplett im Blau, auch "Hip-Hop." */
+.sound h2 .font-baskerville {
+  color: inherit;
 }
 
 /* In Gespenst ist "Eine Klangsprache." zu breit für eine Zeile neben der Textspalte */
@@ -255,6 +265,11 @@ body.vorschau .site-navigation a::after {
   content: none;
 }
 
+/* Artikel ("Der ") als eigenes Flex-Element: Leerzeichen dahinter behalten */
+body.vorschau .nav-artikel {
+  white-space: pre;
+}
+
 /* Booking is always black; in the bar its text turns from orange to blue with the progress. */
 body.vorschau #header .headerbox .site-navigation a.nav-booking {
   background: var(--color-ink);
@@ -302,7 +317,7 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   }
 }
 
-/* Mobile: compact bar, menu unfolds downwards in the look of the page footer (black, light text). */
+/* Mobile: compact bar, "Menü" opens a fullscreen menu. */
 @media (max-width: 800px) {
   body.vorschau .wordmark {
     padding-inline: 0.75rem;
@@ -332,45 +347,75 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
     display: none;
   }
 
+  /* Fullscreen menu: big outlined labels (big outlined uppercase), behind the bar so "Menü" stays tappable to close it. */
   body.vorschau .site-navigation {
-    top: 100%;
-    padding-block: 0.6rem;
-    transform: none;
-    background: var(--color-ink);
-    color: var(--color-paper);
-    box-shadow: 0 0.75rem 2rem rgba(23, 23, 20, 0.12);
+    position: fixed;
+    z-index: -1;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: calc(var(--header-box-height) + var(--header-top-offset) + 2rem) var(--page-gutter) 2rem;
+    border: 0;
+    /* Schiebt sich von rechts rein und nach rechts wieder raus */
+    transform: translateX(100%);
+    background: var(--color-blue);
     opacity: 1;
-    clip-path: inset(0 -3rem 100% -3rem);
-    transition: clip-path 320ms cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 320ms;
+    transition: transform 420ms cubic-bezier(0.65, 0, 0.35, 1), visibility 0s linear 420ms;
   }
 
   body.vorschau .site-navigation.is-open {
-    clip-path: inset(0 -3rem -3rem -3rem);
-    transition: clip-path 460ms cubic-bezier(0.16, 1, 0.3, 1), visibility 0s;
+    transform: none;
+    transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1), visibility 0s;
   }
 
-  body.vorschau .site-navigation a {
-    min-height: 3.2rem;
+  body.vorschau #header .headerbox .site-navigation a,
+  body.vorschau #header .headerbox .site-navigation a.nav-booking {
+    width: fit-content;
+    min-height: 0;
     justify-content: flex-start;
-    padding-inline: 1.25rem;
-    border-top: 0;
-    opacity: 0;
-    transform: translateY(-0.5rem);
-    transition: opacity 160ms ease, transform 160ms ease, color 180ms ease;
-  }
-
-  body.vorschau .site-navigation a:hover {
+    padding: 0;
+    border: 0;
     background: transparent;
-    color: var(--color-orange-bright);
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--color-ink);
+    font-size: var(--menu-size, min(13vw, 10vh)); /* --menu-size: init_menu_fit() in vorschau.html */
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+    text-transform: uppercase;
+    opacity: 0;
+    transform: translateY(1rem);
+    transition: opacity 160ms ease, transform 160ms ease, color 250ms ease, -webkit-text-stroke-color 250ms ease;
   }
 
-  body.vorschau .site-navigation.is-open a {
+  body.vorschau #header .headerbox .site-navigation :is(a.is-active, a:hover, a:focus-visible) {
+    color: var(--color-orange); /* Rahmen bleibt schwarz */
+  }
+
+  body.vorschau .site-navigation :is(.nav-booking__arrow, .nav-artikel) {
+    display: none;
+  }
+
+  /* Kein Nach-oben-Knopf auf dem Handy */
+  body.vorschau #header .headerbox {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  body.vorschau .nav-top {
+    display: none;
+  }
+
+  body.vorschau #header .headerbox .site-navigation.is-open a {
     opacity: 1;
     transform: none;
-    transition: opacity 320ms ease var(--delay), transform 420ms cubic-bezier(0.16, 1, 0.3, 1) var(--delay), color 180ms ease;
+    transition: opacity 320ms ease var(--delay), transform 420ms cubic-bezier(0.16, 1, 0.3, 1) var(--delay), color 250ms ease, -webkit-text-stroke-color 250ms ease;
   }
 
-  /* Top item first, following the direction the menu grows. */
+  /* Top item first. */
   body.vorschau .site-navigation a:nth-child(1) { --delay: 60ms; }
   body.vorschau .site-navigation a:nth-child(2) { --delay: 105ms; }
   body.vorschau .site-navigation a:nth-child(3) { --delay: 150ms; }
@@ -512,4 +557,117 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
 /* Etwas mehr Luft, damit sich die überstehenden Linien der Ticket-Boxen nicht kreuzen */
 .upcoming-tickets__actions {
   gap: 1.75rem;
+}
+
+/* Kein Einblenden beim Laden: Seite steht sofort (überschreibt is-loading aus general.css) */
+.js body.is-loading #content {
+  opacity: 1;
+}
+
+/* Booking-Bild bekommt oben dieselbe Linie wie links */
+.booking-image {
+  border-top: 1px solid var(--color-ink);
+}
+
+/* Liedauswahl endet mit ihrem Inhalt, statt auf Videohöhe gestreckt zu werden */
+.player-panel {
+  align-self: start;
+}
+
+/* Vergangene Konzerte: volle Flyer überlappen sich wie ein ausgelegter Fächer, der aktive kommt nach vorn */
+.past-shows {
+  --shelf-h: clamp(20rem, 44vw, 32rem);
+
+  margin-top: var(--section-space);
+}
+
+.past-shelf {
+  display: flex;
+  justify-content: safe center; /* safe: bei vielen Flyern bleibt der Anfang scrollbar */
+  align-items: center;
+  margin: 0;
+  padding: 2.5rem 1rem 3rem; /* Luft für Drehung, Anheben und Schatten */
+  list-style: none;
+  perspective: 1600px;
+  overflow-x: auto;
+}
+
+.past-show {
+  --tilt: -4deg;
+  --turn: 6deg;
+  --lift: 0rem;
+
+  position: relative;
+  flex: none;
+  transform: translateY(var(--lift)) rotateY(var(--turn)) rotate(var(--tilt));
+  transition: transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.past-show + .past-show {
+  margin-left: calc(var(--shelf-h) * -0.17);
+}
+
+/* Jeder Flyer liegt etwas anders */
+.past-show:nth-child(3n + 2) { --tilt: 3deg; --turn: -6deg; --lift: 1rem; }
+.past-show:nth-child(3n + 3) { --tilt: -1.5deg; --turn: 5deg; --lift: -0.6rem; }
+
+.past-show:not(.is-open):hover {
+  --lift: -0.8rem;
+}
+
+.past-show.is-open {
+  --tilt: -1deg;
+  --turn: 0deg;
+  --lift: -0.4rem;
+
+  z-index: 5;
+  transform: translateY(var(--lift)) rotate(var(--tilt)) scale(1.06);
+}
+
+.past-show button {
+  display: block;
+  padding: 0;
+  border: 2px solid var(--color-ink);
+  background: var(--color-ink);
+  cursor: pointer;
+}
+
+.past-show button:focus-visible {
+  outline: 3px solid var(--color-paper);
+  outline-offset: 4px;
+}
+
+.past-show img {
+  /* Höhe fest, Breite aus dem Seitenverhältnis: nichts wird beschnitten */
+  display: block;
+  width: auto;
+  height: var(--shelf-h);
+  filter: saturate(0.35) brightness(0.75);
+  transition: filter 600ms ease;
+}
+
+.past-show.is-open img {
+  filter: none;
+}
+
+/* Untertitel unter dem Fächer */
+.past-shows__title {
+  font-family: var(--font-display);
+  font-size: var(--font-medium);
+  font-weight: 400;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .past-show,
+  .past-show img {
+    transition: none;
+  }
+}
+
+/* Upcoming-Flyer im selben Look wie die vergangenen Konzerte: schräg, mit Rahmen */
+.upcoming-flyer img {
+  display: block;
+  border: 2px solid var(--color-ink);
+  transform: rotate(-2.5deg);
 }
