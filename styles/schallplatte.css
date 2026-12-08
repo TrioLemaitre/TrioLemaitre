@@ -21,7 +21,8 @@
     height: var(--d);
     margin-left: calc(var(--d) / -2);
     border-radius: 50%;
-    touch-action: manipulation;
+    touch-action: none; /* Wischen über die Platte klappt sie auf statt die Seite zu scrollen */
+    -webkit-tap-highlight-color: transparent;
     user-select: none;
     -webkit-user-select: none;
     cursor: pointer;

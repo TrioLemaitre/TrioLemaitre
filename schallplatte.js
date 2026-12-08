@@ -1,5 +1,5 @@
 // Vorschau, Header-Option "Platte": Navigation als Schallplatte unten am Rand (siehe styles/schallplatte.css).
-// Die Platte dreht beim Scrollen mit. Antippen klappt sie aus und zeigt alle Punkte zur Auswahl.
+// Die Platte dreht beim Scrollen mit. Antippen oder Wischen klappt sie aus und zeigt alle Punkte zur Auswahl.
 document.addEventListener("DOMContentLoaded", function () {
   const content = document.getElementById("content");
   if (!content) {
@@ -139,7 +139,32 @@ document.addEventListener("DOMContentLoaded", function () {
     setze_ziel(gesperrtBis !== null ? gesperrtBis : scroll_punkt());
   }
 
+  // Wischen über die Platte klappt sie auch auf; der Klick, der danach evtl. noch kommt, zählt nicht
+  let wisch = null, nachWisch = false;
+  nav.addEventListener("pointerdown", function (event) {
+    wisch = { x: event.clientX, y: event.clientY, auf: false };
+    nachWisch = false;
+  });
+  nav.addEventListener("pointermove", function (event) {
+    if (wisch && !wisch.auf && Math.hypot(event.clientX - wisch.x, event.clientY - wisch.y) > 8) {
+      wisch.auf = true;
+      oeffnen();
+    }
+  });
+  function wisch_ende() {
+    nachWisch = !!(wisch && wisch.auf);
+    wisch = null;
+  }
+  nav.addEventListener("pointerup", wisch_ende);
+  nav.addEventListener("pointercancel", wisch_ende);
+
   nav.addEventListener("click", function (event) {
+    if (nachWisch) {
+      nachWisch = false;
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     const link = event.target.closest("a");
     if (!link) {
       if (offen) { schliessen(); } else { oeffnen(); }

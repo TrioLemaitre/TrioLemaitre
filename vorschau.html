@@ -59,11 +59,12 @@
 
       if (VARIANTE !== "live") {
         // document.write, damit die Styles vor dem ersten Rendern da sind (kein Aufblitzen der Live-Optik)
-        document.write('<link rel="stylesheet" href="styles/vorschau.css?v=menuschieben-20261208">'
+        document.write('<link rel="stylesheet" href="styles/vorschau.css?v=polaroid3-20261208">'
           + '<link rel="stylesheet" href="styles/fade-sections.css">'
           + '<script src="fade-sections.js"><\/script>'
+          + '<script src="polaroid.js?v=2"><\/script>'
           // Handy: Schallplatte statt Leiste (Media Query in schallplatte.css)
-          + '<link rel="stylesheet" href="styles/schallplatte.css?v=tippen-20261208"><script src="schallplatte.js?v=tippen-20261208"><\/script>');
+          + '<link rel="stylesheet" href="styles/schallplatte.css?v=wischen-20261208"><script src="schallplatte.js?v=wischen-20261208"><\/script>');
       }
 
       // Scrollstelle merken und neu laden

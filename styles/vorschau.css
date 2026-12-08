@@ -671,3 +671,103 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   border: 2px solid var(--color-ink);
   transform: rotate(-2.5deg);
 }
+
+/* Das Trio: Benny als echtes Polaroid (Format 600: 88 × 107 mm, Bild 79 × 79, unten breiter Rand mit den Infos).
+   Liegt schräg; am PC per Maus verschiebbar (polaroid.js setzt --dx/--dy).
+   rotate/translate statt transform, weil [data-reveal] transform für das Einblenden braucht */
+.members-staggered .member-card--1 {
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: 88 / 107;
+  padding: 6.8% 5.1% 0;
+  /* Leicht gewölbtes Papier: Licht in der Mitte, Ränder etwas dunkler */
+  background:
+    radial-gradient(130% 95% at 38% 28%, rgba(255, 255, 255, 0.75), transparent 62%),
+    linear-gradient(to right, rgba(60, 50, 30, 0.07), transparent 14% 86%, rgba(60, 50, 30, 0.09)),
+    linear-gradient(to bottom, rgba(60, 50, 30, 0.04), transparent 10% 90%, rgba(60, 50, 30, 0.08)),
+    #f1ede4;
+  box-shadow:
+    0 1px 1px rgba(23, 23, 20, 0.18),
+    0 0.6rem 1.4rem rgba(23, 23, 20, 0.2),
+    0 1.6rem 3rem rgba(23, 23, 20, 0.1);
+  rotate: -5deg;
+  translate: var(--dx, 0) var(--dy, 0);
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+  z-index: 3;
+  transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 700ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    rotate 250ms ease, scale 250ms ease, box-shadow 250ms ease;
+}
+
+/* Angehoben beim Ziehen */
+.members-staggered .member-card--1.is-gegriffen {
+  cursor: grabbing;
+  rotate: -2deg;
+  scale: 1.04;
+  z-index: 5;
+  transition: rotate 250ms ease, scale 250ms ease, box-shadow 250ms ease;
+  box-shadow:
+    0 1px 1px rgba(23, 23, 20, 0.14),
+    0 1.4rem 2.6rem rgba(23, 23, 20, 0.24),
+    0 3rem 5rem rgba(23, 23, 20, 0.14);
+}
+
+.members-staggered .member-card--1 .member-image {
+  flex: none;
+  aspect-ratio: 1;
+  border: 0;
+  background: #1a1a17;
+  outline: 1px solid rgba(0, 0, 0, 0.12); /* Kante der Bildschicht */
+}
+
+/* Glänzende Bildschicht: Reflex wandert mit der Maus (polaroid.js setzt --gx/--gy), Ränder leicht eingelassen */
+.members-staggered .member-card--1 .member-image::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  background:
+    radial-gradient(70% 55% at var(--gx, 30%) var(--gy, 20%), rgba(255, 255, 255, 0.3), transparent 70%),
+    linear-gradient(118deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.05) 28%, transparent 42% 72%, rgba(255, 255, 255, 0.1) 84%, transparent 94%);
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.55), inset 0 0 1.5rem rgba(0, 0, 0, 0.25);
+  mix-blend-mode: screen;
+}
+
+.members-staggered .member-card--1 .member-image img {
+  object-position: center 4%; /* Kopf sitzt im Original ganz oben */
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.members-staggered .member-card--1 .photo-credit { display: none; }
+
+.members-staggered .member-card--1 .member-desc {
+  position: static;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: auto;
+  padding: 0.6rem 0.15rem 0.9rem;
+  border: 0;
+  --frame-bg: transparent;
+}
+
+.members-staggered .member-card--1 .member-desc::before,
+.members-staggered .member-card--1 .member-desc::after {
+  content: none;
+}
+
+.members-staggered .member-card--1 .member-index { margin-bottom: 0.15rem; }
+.members-staggered .member-card--1 .member-desc h3 { margin-bottom: 0.25rem; }
+.members-staggered .member-card--1 .member-desc p:not(.member-index) { font-size: 0.78rem; line-height: 1.35; }
+
+/* Räumlich: liegt leicht nach hinten gekippt, mit der Maus neigt es sich (--kx/--ky aus polaroid.js).
+   Nur im sichtbaren Zustand, davor gehört transform dem Einblenden */
+.js .members-staggered .member-card--1.is-visible {
+  transform: perspective(900px) rotateX(calc(5deg + var(--kx, 0deg))) rotateY(var(--ky, 0deg));
+  transition: transform 450ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 700ms ease,
+    rotate 250ms ease, scale 250ms ease, box-shadow 250ms ease;
+}
