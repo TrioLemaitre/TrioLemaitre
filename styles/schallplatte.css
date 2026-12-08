@@ -41,14 +41,15 @@
     transition-delay: 0s;
   }
 
-  /* Mit Maus-Hover oder Tastaturfokus weiter ausgefahren, bis das Mittelloch zu sehen ist.
-     Nicht beim Drehen per Finger: sonst rutscht die Platte unter dem Finger weg und dreht falsch herum */
+  /* Mit Maus-Hover, Tastaturfokus oder beim Drehen weiter ausgefahren, bis das Mittelloch zu sehen ist.
+     Hover nur mit echter Maus: auf dem Handy bliebe es nach dem Antippen hängen */
   @media (hover: hover) {
     .platte.is-shown:hover { --hub: -16%; }
   }
   .platte.is-shown:has(:focus-visible) { --hub: -16%; }
   /* Beim Scrollen wieder eingefahren, bis die Maus sich auf der Platte bewegt (schallplatte.js) */
   .platte.is-shown.is-eingefahren { --hub: 9%; }
+  .platte.is-shown.is-dragging { --hub: -16%; }
 
   @media (prefers-reduced-motion: reduce) {
     .platte { transition: none; }

@@ -173,8 +173,9 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!ziehen) {
       return;
     }
-    // Nur waagerechtes Wischen dreht: rechts = im Uhrzeigersinn, egal wo der Finger liegt
-    // (über den Winkel zur Mitte drehte es nahe der Mitte und unterhalb falsch herum).
+    // Nur waagerechtes Wischen dreht: rechts = im Uhrzeigersinn, egal wo der Finger liegt.
+    // So bleibt die Richtung auch stabil, während die Platte beim Drehen hochfährt
+    // (über den Winkel zur Mitte drehte es dabei, nahe der Mitte und unterhalb falsch herum).
     // Maßstab: die Wörter laufen auf 40 % des Durchmessers
     const delta = (event.clientX - ziehen.lx) / (0.4 * nav.offsetWidth) * 180 / Math.PI;
     ziehen.lx = event.clientX;
@@ -185,6 +186,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // Erst jetzt einfangen: sonst landet ein Tippen auf einem Link nicht beim Link
     if (!nav.classList.contains("is-dragging")) {
       nav.classList.add("is-dragging");
+      nav.classList.remove("is-eingefahren");
       nav.setPointerCapture(event.pointerId);
     }
     ziehen.roh = Math.min(Math.max(ziehen.roh - delta / SCHRITT, -0.4), PUNKTE.length - 0.6);
