@@ -1,6 +1,6 @@
 // Vorschau, Header-Option "Platte": Navigation als Schallplatte unten am Rand (siehe styles/schallplatte.css).
-// Die Platte dreht beim Scrollen mit. Man kann sie auch selbst drehen: sie rastet magnetisch
-// auf den Punkten ein, und beim Loslassen scrollt die Seite zum Punkt, der oben steht.
+// Die Platte dreht beim Scrollen mit. Man kann sie auch selbst drehen: sie folgt dem Finger direkt,
+// und beim Loslassen scrollt die Seite zum Punkt, der oben steht.
 document.addEventListener("DOMContentLoaded", function () {
   const content = document.getElementById("content");
   if (!content) {
@@ -97,6 +97,9 @@ document.addEventListener("DOMContentLoaded", function () {
   function beim_scrollen() {
     // Sichtbar, sobald die zweite Sektion die halbe Bildschirmhöhe erreicht
     nav.classList.toggle("is-shown", sektionen[0].getBoundingClientRect().top - content.getBoundingClientRect().top < content.clientHeight / 2);
+    if (!ziehen) {
+      nav.classList.add("is-eingefahren");
+    }
     const punkt = scroll_punkt();
     if (gesperrtBis !== null) {
       if (Math.abs(punkt - gesperrtBis) > 0.01) {
@@ -132,7 +135,7 @@ document.addEventListener("DOMContentLoaded", function () {
   init_slow_anchor_scroll(".platte a");
 
   // Drehen mit Finger oder Maus
-  let ziehen = null; // { winkel, roh, bewegt, n }
+  let ziehen = null; // { lx, roh, bewegt, n, x, y }
 
   // Bildschirmpunkt -> Winkel auf der geneigten Platte (0 = oben, im Uhrzeigersinn).
   // Die Neigung dreht um die Plattenmitte, die bleibt also an ihrer ungeneigten Stelle.
@@ -150,18 +153,19 @@ document.addEventListener("DOMContentLoaded", function () {
     return Math.atan2(x, -y) * 180 / Math.PI;
   }
 
-  // Magnet: nahe an einem Punkt bleibt die Platte fast stehen, auf halbem Weg springt sie weiter
-  function magnet(roh) {
-    const n = Math.round(roh);
-    const d = roh - n;
-    return n + Math.sign(d) * Math.pow(Math.abs(d) * 2, 3) / 2;
-  }
+  // Maus auf der Platte oder Tastatur: wieder ausfahren dürfen (Finger fährt sie nicht aus)
+  nav.addEventListener("pointermove", function (event) {
+    if (event.pointerType === "mouse") {
+      nav.classList.remove("is-eingefahren");
+    }
+  });
+  nav.addEventListener("focusin", function () { nav.classList.remove("is-eingefahren"); });
 
   nav.addEventListener("pointerdown", function (event) {
     if (event.button !== 0) {
       return;
     }
-    ziehen = { winkel: winkel(event), roh: stand, bewegt: 0, n: Math.round(stand), x: event.clientX, y: event.clientY };
+    ziehen = { lx: event.clientX, roh: stand, bewegt: 0, n: Math.round(stand), x: event.clientX, y: event.clientY };
     entsperren();
   });
 
@@ -169,10 +173,11 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!ziehen) {
       return;
     }
-    const w = winkel(event);
-    let delta = w - ziehen.winkel;
-    delta -= Math.round(delta / 360) * 360;
-    ziehen.winkel = w;
+    // Nur waagerechtes Wischen dreht: rechts = im Uhrzeigersinn, egal wo der Finger liegt
+    // (über den Winkel zur Mitte drehte es nahe der Mitte und unterhalb falsch herum).
+    // Maßstab: die Wörter laufen auf 40 % des Durchmessers
+    const delta = (event.clientX - ziehen.lx) / (0.4 * nav.offsetWidth) * 180 / Math.PI;
+    ziehen.lx = event.clientX;
     ziehen.bewegt = Math.max(ziehen.bewegt, Math.hypot(event.clientX - ziehen.x, event.clientY - ziehen.y));
     if (ziehen.bewegt < 6) {
       return;
@@ -190,7 +195,9 @@ document.addEventListener("DOMContentLoaded", function () {
         navigator.vibrate(4);
       }
     }
-    setze_ziel(magnet(ziehen.roh));
+    stand = ziel = ziehen.roh;
+    tempo = 0;
+    zeichnen();
   });
 
   function loslassen(event) {

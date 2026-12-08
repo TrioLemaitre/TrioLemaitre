@@ -41,12 +41,14 @@
     transition-delay: 0s;
   }
 
-  /* Beim Hovern, Fokus oder Drehen weiter ausgefahren, bis das Mittelloch zu sehen ist */
-  .platte.is-shown:hover,
-  .platte.is-shown:focus-within,
-  .platte.is-shown.is-dragging {
-    --hub: -16%;
+  /* Mit Maus-Hover oder Tastaturfokus weiter ausgefahren, bis das Mittelloch zu sehen ist.
+     Nicht beim Drehen per Finger: sonst rutscht die Platte unter dem Finger weg und dreht falsch herum */
+  @media (hover: hover) {
+    .platte.is-shown:hover { --hub: -16%; }
   }
+  .platte.is-shown:has(:focus-visible) { --hub: -16%; }
+  /* Beim Scrollen wieder eingefahren, bis die Maus sich auf der Platte bewegt (schallplatte.js) */
+  .platte.is-shown.is-eingefahren { --hub: 9%; }
 
   @media (prefers-reduced-motion: reduce) {
     .platte { transition: none; }
