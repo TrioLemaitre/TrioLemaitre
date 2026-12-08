@@ -1,11 +1,11 @@
-// Vorschau: das Polaroid im Trio (Benny) lässt sich verschieben und bleibt dann dort liegen.
+// Vorschau: die Polaroids im Trio lassen sich verschieben und bleiben dann dort liegen.
 // Maus: greifen und ziehen, Neigung und Glanz folgen der Maus.
 // Finger: kurz halten hebt es an, dann ziehen; normales Wischen scrollt weiter die Seite.
 document.addEventListener("DOMContentLoaded", function () {
-  const karte = document.querySelector(".members-staggered .member-card--1");
-  if (!karte) {
-    return;
-  }
+  document.querySelectorAll(".members-staggered .member-card").forEach(polaroid);
+});
+
+function polaroid(karte) {
   const HALTEN = 250; // ms bis zum Anheben per Finger
   let griff = null;
 
@@ -23,20 +23,53 @@ document.addEventListener("DOMContentLoaded", function () {
     karte.style.setProperty("--dy", (y - griff.y) + "px");
   }
 
-  // Neigung und Glanz zur Zeigerstelle, so wirkt das Polaroid räumlich
+  // Neigung und Glanz zur Zeigerstelle, so wirkt das Polaroid räumlich.
+  // Die Werte ziehen weich nach (auch beim Draufgehen und Verlassen), statt zu springen.
+  const RUHE = { kx: 0, ky: 0, gx: 30, gy: 20 }; // wie die Vorgaben in vorschau.css
+  const jetzt = Object.assign({}, RUHE), ziel = Object.assign({}, RUHE);
+  let laeuft = false, zuletzt = 0;
+
+  function malen(zeit) {
+    const f = 1 - Math.exp(-(zeit - zuletzt) / 140); // Zeitkonstante 140 ms
+    zuletzt = zeit;
+    let fertig = true;
+    Object.keys(jetzt).forEach(function (k) {
+      jetzt[k] += (ziel[k] - jetzt[k]) * f;
+      if (Math.abs(ziel[k] - jetzt[k]) > 0.05) { fertig = false; } else { jetzt[k] = ziel[k]; }
+    });
+    karte.style.setProperty("--kx", jetzt.kx + "deg");
+    karte.style.setProperty("--ky", jetzt.ky + "deg");
+    karte.style.setProperty("--gx", jetzt.gx + "%");
+    karte.style.setProperty("--gy", jetzt.gy + "%");
+    laeuft = !fertig;
+    if (laeuft) {
+      requestAnimationFrame(malen);
+    }
+  }
+
+  function anstossen() {
+    if (!laeuft) {
+      laeuft = true;
+      zuletzt = performance.now();
+      requestAnimationFrame(malen);
+    }
+  }
+
   function neigen(x, y) {
     const r = karte.getBoundingClientRect();
     // beim Ziehen kann der Zeiger kurz außerhalb sein: begrenzen
     const fx = Math.min(Math.max((x - r.left) / r.width, 0), 1);
     const fy = Math.min(Math.max((y - r.top) / r.height, 0), 1);
-    karte.style.setProperty("--ky", ((fx - 0.5) * 10) + "deg");
-    karte.style.setProperty("--kx", ((0.5 - fy) * 8) + "deg");
-    karte.style.setProperty("--gx", (100 - fx * 100) + "%");
-    karte.style.setProperty("--gy", (100 - fy * 100) + "%");
+    ziel.ky = (fx - 0.5) * 10;
+    ziel.kx = (0.5 - fy) * 8;
+    ziel.gx = 100 - fx * 100;
+    ziel.gy = 100 - fy * 100;
+    anstossen();
   }
 
   function gerade() {
-    ["--kx", "--ky", "--gx", "--gy"].forEach(function (name) { karte.style.removeProperty(name); });
+    Object.assign(ziel, RUHE);
+    anstossen();
   }
 
   function loslassen() {
@@ -113,4 +146,4 @@ document.addEventListener("DOMContentLoaded", function () {
   karte.addEventListener("touchcancel", finger_weg);
   // Langes Drücken soll kein Kontextmenü öffnen
   karte.addEventListener("contextmenu", function (event) { event.preventDefault(); });
-});
+}

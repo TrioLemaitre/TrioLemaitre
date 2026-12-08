@@ -66,9 +66,34 @@ h2 .font-baskerville {
   color: inherit;
 }
 
-/* In Gespenst ist "Eine Klangsprache." zu breit für eine Zeile neben der Textspalte */
+/* Sound und Trio: rechts nur noch ein kurzer Absatz (kein Serif-Zitat), daher schmalere Spalte.
+   Die Headline richtet sich nach ihrer Spalte (cqi), so bleibt "Eine Klangsprache." immer eine Zeile:
+   in Gespenst Black ist sie ~8,4 em breit, 11.5cqi × 8,4 ≈ 97 % der Spalte */
+@media (min-width: 801px) {
+  .sound-heading,
+  .band-intro {
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+  }
+}
+
+.sound-heading > div:first-child,
+.band-intro > div:first-child {
+  container-type: inline-size;
+}
+
+.sound-heading > div:last-child,
+.band-intro > div:last-child {
+  width: 100%;
+}
+
+.sound-heading h2,
+.band-intro h2 {
+  max-width: none;
+  font-size: min(var(--font-large), 11.5cqi);
+}
+
 .band-title-line {
-  white-space: normal;
+  white-space: nowrap;
 }
 
 /* Danke-Überschrift nach dem Absenden: common.js setzt Baskervville inline, daher !important */
@@ -90,6 +115,11 @@ h2 .font-baskerville {
   .booking-content h2 {
     font-size: 7.5vw;
   }
+
+  .sound-heading h2,
+  .band-intro h2 {
+    font-size: min(7.5vw, 11.5cqi);
+  }
 }
 
 /* Ohne die enge Laufweite braucht "Klangsprache." mobil eine kleinere Schrift */
@@ -98,6 +128,11 @@ h2 .font-baskerville {
   .band h2,
   .booking-content h2 {
     font-size: clamp(2.4rem, 12.5vw, 4.4rem);
+  }
+
+  .sound-heading h2,
+  .band-intro h2 {
+    font-size: min(clamp(2.4rem, 12.5vw, 4.4rem), 11.5cqi);
   }
 }
 
@@ -433,7 +468,7 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   initial-value: transparent;
 }
 
-:is(.button-link, .hero-intro, .ticket-box, .member-desc, .blitz-badge):not(.booking *) {
+:is(.button-link, .hero-intro, .ticket-box, .member-desc, .blitz-badge, .upcoming-box):not(.booking *, .upcoming-tickets__buttons *) {
   isolation: isolate;
   border-color: transparent;
   box-shadow: none;
@@ -442,12 +477,12 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   transition: --frame-bg 180ms ease, color 180ms ease, transform 180ms ease;
 }
 
-:is(.button-link, .ticket-box, .blitz-badge):not(.booking *) {
+:is(.button-link, .ticket-box, .blitz-badge, .upcoming-box):not(.booking *, .upcoming-tickets__buttons *) {
   position: relative;
 }
 
-:is(.button-link, .hero-intro, .ticket-box, .member-desc, .blitz-badge):not(.booking *)::before,
-:is(.button-link, .hero-intro, .ticket-box, .member-desc, .blitz-badge):not(.booking *)::after {
+:is(.button-link, .hero-intro, .ticket-box, .member-desc, .blitz-badge, .upcoming-box):not(.booking *, .upcoming-tickets__buttons *)::before,
+:is(.button-link, .hero-intro, .ticket-box, .member-desc, .blitz-badge, .upcoming-box):not(.booking *, .upcoming-tickets__buttons *)::after {
   position: absolute;
   inset: -6.82%;
   pointer-events: none;
@@ -455,13 +490,13 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   content: "";
 }
 
-:is(.button-link, .hero-intro, .ticket-box, .member-desc, .blitz-badge):not(.booking *)::before {
+:is(.button-link, .hero-intro, .ticket-box, .member-desc, .blitz-badge, .upcoming-box):not(.booking *, .upcoming-tickets__buttons *)::before {
   z-index: -1;
   mask-mode: luminance;
   background: var(--frame-bg);
 }
 
-:is(.button-link, .hero-intro, .ticket-box, .member-desc, .blitz-badge):not(.booking *)::after {
+:is(.button-link, .hero-intro, .ticket-box, .member-desc, .blitz-badge, .upcoming-box):not(.booking *, .upcoming-tickets__buttons *)::after {
   z-index: -2;
   background: var(--frame-color, currentColor);
 }
@@ -470,8 +505,7 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
 .hero-actions .button-link { --frame-bg: var(--color-cream); }
 .hero-intro,
 .member-desc { --frame-bg: var(--color-blue); }
-.ticket-box--mail { --frame-bg: var(--color-orange-bright); }
-.ticket-box--phone { --frame-bg: var(--color-blue); }
+.upcoming-box { --frame-bg: var(--color-paper); }
 .blitz-badge {
   --frame-bg: var(--color-yellow);
   --frame-color: var(--color-ink);
@@ -520,12 +554,8 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   --frame: url("../media/frames/frame-1.svg");
 }
 
-.ticket-box--mail {
+.upcoming-box {
   --frame: url("../media/frames/frame-3.svg");
-}
-
-.ticket-box--phone {
-  --frame: url("../media/frames/frame-5.svg");
 }
 
 /* Das Trio */
@@ -650,12 +680,93 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   filter: none;
 }
 
-/* Untertitel unter dem Fächer */
-.past-shows__title {
-  font-family: var(--font-display);
-  font-size: var(--font-medium);
+/* Text über die Art Auftritte, neben dem Fächer (mobil darüber) */
+@media (min-width: 900px) {
+  .past-shows {
+    display: grid;
+    grid-template-columns: minmax(0, 34rem) auto;
+    justify-content: center;
+    gap: clamp(2rem, 5vw, 5rem);
+    align-items: center;
+  }
+}
+
+/* Upcoming Event: Flyer + Kasten als Paar mittig statt links mit Leerraum rechts */
+@media (min-width: 801px) {
+  .upcoming-event {
+    grid-template-columns: minmax(15rem, 26rem) auto;
+    justify-content: center;
+  }
+}
+
+.past-shows__text {
+  max-width: 34rem;
+}
+
+
+/* Upcoming Event: Infos + Tickets in einem handgezeichneten Kasten, so breit wie der Inhalt */
+.upcoming-box {
+  width: fit-content;
+  max-width: 100%;
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.upcoming-facts {
+  display: grid;
+  gap: 1.1rem;
+  margin: 0;
+}
+
+.upcoming-fact {
+  display: flex;
+  gap: 0.9rem;
+  align-items: flex-start;
+}
+
+.upcoming-fact dt svg {
+  width: 1.6rem;
+  height: 1.6rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.upcoming-fact dd {
+  margin: 0;
+  font-size: clamp(1rem, 0.9rem + 0.3vw, 1.2rem);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.upcoming-fact small {
+  display: block;
+  color: rgba(23, 23, 20, 0.72);
+  font-size: 0.9rem;
   font-weight: 400;
-  text-align: center;
+}
+
+.upcoming-tickets__buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+}
+
+/* Adresse/Nummer in normaler Schreibweise und markierbar */
+.button-link__value {
+  text-transform: none;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+/* Mail ist der Hauptweg: im Orange der Seite hervorgehoben */
+.upcoming-tickets__buttons .button-link--primary {
+  border-color: var(--color-ink);
+  background: var(--color-orange);
+  color: var(--color-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -672,10 +783,10 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   transform: rotate(-2.5deg);
 }
 
-/* Das Trio: Benny als echtes Polaroid (Format 600: 88 × 107 mm, Bild 79 × 79, unten breiter Rand mit den Infos).
+/* Das Trio: alle drei als echte Polaroids (Format 600: 88 × 107 mm, Bild 79 × 79, unten breiter Rand mit den Infos).
    Liegt schräg; am PC per Maus verschiebbar (polaroid.js setzt --dx/--dy).
    rotate/translate statt transform, weil [data-reveal] transform für das Einblenden braucht */
-.members-staggered .member-card--1 {
+.members-staggered .member-card {
   display: flex;
   flex-direction: column;
   aspect-ratio: 88 / 107;
@@ -690,7 +801,7 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
     0 1px 1px rgba(23, 23, 20, 0.18),
     0 0.6rem 1.4rem rgba(23, 23, 20, 0.2),
     0 1.6rem 3rem rgba(23, 23, 20, 0.1);
-  rotate: -5deg;
+  rotate: var(--kipp);
   translate: var(--dx, 0) var(--dy, 0);
   cursor: grab;
   user-select: none;
@@ -703,19 +814,19 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
 }
 
 /* Angehoben beim Ziehen */
-.members-staggered .member-card--1.is-gegriffen {
+.members-staggered .member-card.is-gegriffen {
   cursor: grabbing;
-  rotate: -2deg;
+  rotate: calc(var(--kipp) * 0.4);
   scale: 1.04;
   z-index: 5;
-  transition: rotate 250ms ease, scale 250ms ease, box-shadow 250ms ease;
+  transition: transform 200ms ease-out, rotate 250ms ease, scale 250ms ease, box-shadow 250ms ease;
   box-shadow:
     0 1px 1px rgba(23, 23, 20, 0.14),
     0 1.4rem 2.6rem rgba(23, 23, 20, 0.24),
     0 3rem 5rem rgba(23, 23, 20, 0.14);
 }
 
-.members-staggered .member-card--1 .member-image {
+.members-staggered .member-card .member-image {
   flex: none;
   aspect-ratio: 1;
   border: 0;
@@ -724,27 +835,26 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
 }
 
 /* Glänzende Bildschicht: Reflex wandert mit der Maus (polaroid.js setzt --gx/--gy), Ränder leicht eingelassen */
-.members-staggered .member-card--1 .member-image::after {
+.members-staggered .member-card .member-image::after {
   position: absolute;
   inset: 0;
   pointer-events: none;
   content: "";
   background:
-    radial-gradient(70% 55% at var(--gx, 30%) var(--gy, 20%), rgba(255, 255, 255, 0.3), transparent 70%),
-    linear-gradient(118deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.05) 28%, transparent 42% 72%, rgba(255, 255, 255, 0.1) 84%, transparent 94%);
+    radial-gradient(120% 100% at var(--gx, 30%) var(--gy, 20%), rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.06) 45%, transparent 85%),
+    linear-gradient(118deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 35%, transparent 55% 70%, rgba(255, 255, 255, 0.06) 85%, transparent 100%);
   box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.55), inset 0 0 1.5rem rgba(0, 0, 0, 0.25);
   mix-blend-mode: screen;
 }
 
-.members-staggered .member-card--1 .member-image img {
-  object-position: center 4%; /* Kopf sitzt im Original ganz oben */
+.members-staggered .member-card .member-image img {
   pointer-events: none;
   -webkit-user-drag: none;
 }
 
-.members-staggered .member-card--1 .photo-credit { display: none; }
+.members-staggered .member-card .photo-credit { display: none; }
 
-.members-staggered .member-card--1 .member-desc {
+.members-staggered .member-card .member-desc {
   position: static;
   flex: 1;
   display: flex;
@@ -756,19 +866,99 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   --frame-bg: transparent;
 }
 
-.members-staggered .member-card--1 .member-desc::before,
-.members-staggered .member-card--1 .member-desc::after {
+.members-staggered .member-card .member-desc::before,
+.members-staggered .member-card .member-desc::after {
   content: none;
 }
 
-.members-staggered .member-card--1 .member-index { margin-bottom: 0.15rem; }
-.members-staggered .member-card--1 .member-desc h3 { margin-bottom: 0.25rem; }
-.members-staggered .member-card--1 .member-desc p:not(.member-index) { font-size: 0.78rem; line-height: 1.35; }
+.members-staggered .member-card .member-index { margin-bottom: 0.15rem; }
+.members-staggered .member-card .member-desc h3 { margin-bottom: 0.25rem; }
+.members-staggered .member-card .member-desc p:not(.member-index) { font-size: 0.78rem; line-height: 1.35; }
 
 /* Räumlich: liegt leicht nach hinten gekippt, mit der Maus neigt es sich (--kx/--ky aus polaroid.js).
    Nur im sichtbaren Zustand, davor gehört transform dem Einblenden */
-.js .members-staggered .member-card--1.is-visible {
+.js .members-staggered .member-card.is-visible {
   transform: perspective(900px) rotateX(calc(5deg + var(--kx, 0deg))) rotateY(var(--ky, 0deg));
-  transition: transform 450ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 700ms ease,
+  transition: transform 200ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 700ms ease,
     rotate 250ms ease, scale 250ms ease, box-shadow 250ms ease;
+}
+
+/* Jedes liegt etwas anders; Ausschnitt so, dass das Gesicht ganz im Quadrat ist */
+.members-staggered .member-card--1 { --kipp: -5deg; }
+.members-staggered .member-card--2 { --kipp: 3.5deg; }
+.members-staggered .member-card--3 { --kipp: -2deg; }
+.members-staggered .member-card--1 .member-image img { object-position: center 4%; }
+.members-staggered .member-card--2 .member-image img { object-position: center 15%; }
+.members-staggered .member-card--3 .member-image img { object-position: center 23%; }
+
+/* Handy: locker übereinander gelegt, abwechselnd links und rechts. Überlappen nur die leeren Ränder
+   (unterer Rand oben drüber, oberer Rand vom nächsten), der Text bleibt frei */
+@media (max-width: 800px) {
+  .members-staggered {
+    gap: 0;
+  }
+
+  .members-staggered .member-card {
+    width: 80%;
+  }
+
+  .members-staggered .member-card + .member-card {
+    margin-top: -1.1rem !important; /* home.css setzt mobil margin-top: 0 !important */
+  }
+
+  .members-staggered .member-card--1 { --kipp: -4deg; justify-self: start; }
+  .members-staggered .member-card--2 { --kipp: 3deg; justify-self: end; }
+  .members-staggered .member-card--3 { --kipp: -1.5deg; justify-self: center; translate: calc(-6% + var(--dx, 0px)) var(--dy, 0px); }
+}
+
+
+/* Telefon für Tickets: blau hinterlegt */
+.upcoming-tickets__buttons .button-link--phone:not(:hover) {
+  border-color: var(--color-ink);
+  background: var(--color-blue);
+}
+
+/* Icons in Buttons (Tickets, Booking), rechts an der Stelle des Pfeils */
+.button-link__icon {
+  flex: none;
+  width: 1.75em;
+  height: 1.75em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Footer-Kontakt: Icons vor Mail, Telefon, Instagram. Per CSS, weil footer.html auch die Live-Seite füllt */
+.footer-contact a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.footer-contact a::before {
+  flex: none;
+  width: 1.35rem;
+  height: 1.35rem;
+  background: currentColor;
+  mask: var(--icon) center / contain no-repeat;
+  content: "";
+}
+
+.footer-contact a[href^="mailto:"] {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5.5' width='18' height='13' rx='1.5'/%3E%3Cpath d='m3.5 6.5 8.5 7 8.5-7'/%3E%3C/svg%3E");
+}
+
+.footer-contact a[href^="tel:"] {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3.5h3.5l1.7 4.3-2.2 1.4a11 11 0 0 0 6.8 6.8l1.4-2.2 4.3 1.7V19a1.5 1.5 0 0 1-1.5 1.5A16.5 16.5 0 0 1 3.5 5 1.5 1.5 0 0 1 5 3.5z'/%3E%3C/svg%3E");
+}
+
+.footer-contact a[href*="instagram"] {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='18' height='18' rx='5'/%3E%3Ccircle cx='12' cy='12' r='4.1'/%3E%3Ccircle cx='17.4' cy='6.8' r='0.6'/%3E%3C/svg%3E");
+}
+
+/* Pfeil hinter Instagram entfällt, das Icon zeigt schon, wohin es geht */
+.footer-contact a[href*="instagram"] span {
+  display: none;
 }

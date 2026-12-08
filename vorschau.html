@@ -59,10 +59,10 @@
 
       if (VARIANTE !== "live") {
         // document.write, damit die Styles vor dem ersten Rendern da sind (kein Aufblitzen der Live-Optik)
-        document.write('<link rel="stylesheet" href="styles/vorschau.css?v=polaroid4-20261209">'
+        document.write('<link rel="stylesheet" href="styles/vorschau.css?v=live8-20261209">'
           + '<link rel="stylesheet" href="styles/fade-sections.css">'
           + '<script src="fade-sections.js"><\/script>'
-          + '<script src="polaroid.js?v=3"><\/script>'
+          + '<script src="polaroid.js?v=5"><\/script>'
           // Handy: Schallplatte statt Leiste (Media Query in schallplatte.css)
           + '<link rel="stylesheet" href="styles/schallplatte.css?v=scharf-20261209"><script src="schallplatte.js?v=scharf-20261209"><\/script>');
       }
@@ -375,8 +375,9 @@
               <h2 id="sound-title">Jazz, Soul<br>&amp; <span class="font-baskerville">Hip-Hop.</span></h2>
             </div>
             <div data-reveal>
-              <blockquote>„Fünf Stücke, fünf Perspektiven auf den Sound des Trios.“</blockquote>
-              <p>Zwischen Jazz, Soul und Hip-Hop entsteht ein Livesound mit Groove, Raum für Improvisation und eigener Handschrift. Die Sessions unten zeigen, wie das klingt.</p>
+              <blockquote class="nur-live">„Fünf Stücke, fünf Perspektiven auf den Sound des Trios.“</blockquote>
+              <p class="nur-live">Zwischen Jazz, Soul und Hip-Hop entsteht ein Livesound mit Groove, Raum für Improvisation und eigener Handschrift. Die Sessions unten zeigen, wie das klingt.</p>
+              <p class="nur-vorschau">Zwischen Jazz, Soul und Hip-Hop entsteht ein Livesound mit Groove, Raum für Improvisation und eigener Handschrift. Die fünf Sessions unten sind fünf Perspektiven darauf, wie das klingt.</p>
             </div>
           </div>
 
@@ -517,7 +518,27 @@
                   <span>Upcoming Event</span>
                 </h3>
 
-                <dl class="upcoming-list">
+                <div class="upcoming-box">
+                <!-- Vorschau: jede Zeile Icon + Hauptangabe + kleine Zusatzzeile -->
+                <dl class="upcoming-facts nur-vorschau">
+                  <div class="upcoming-fact">
+                    <dt><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="1.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="visually-hidden">Datum</span></dt>
+                    <dd>Mittwoch, 4.11.26<small>Beginn 19:00 Uhr</small></dd>
+                  </div>
+                  <div class="upcoming-fact">
+                    <dt><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg><span class="visually-hidden">Ort</span></dt>
+                    <dd>Hofgut Rosenau<small>Rosenau 15, Tübingen</small></dd>
+                  </div>
+                  <div class="upcoming-fact">
+                    <dt><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 7h17v3a2 2 0 0 0 0 4v3h-17v-3a2 2 0 0 0 0-4z"/><path d="M14.5 7v10" stroke-dasharray="1.6 1.8"/></svg><span class="visually-hidden">Eintritt</span></dt>
+                    <dd>14&nbsp;€<small>Ermäßigt 7&nbsp;€ (Schüler &amp; Studenten)</small></dd>
+                  </div>
+                  <div class="upcoming-fact">
+                    <dt><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3.5h12l-1.4 9a4.7 4.7 0 0 1-9.2 0z"/><path d="M12 17v3.5M8.5 20.5h7M6.6 8h10.8"/></svg><span class="visually-hidden">Bar</span></dt>
+                    <dd>Bar geöffnet<small>Kein Verzehr</small></dd>
+                  </div>
+                </dl>
+                <dl class="upcoming-list nur-live">
                   <div class="upcoming-row">
                     <dt>Datum</dt>
                     <dd>Mittwoch, 4.11.26</dd>
@@ -542,7 +563,19 @@
 
                 <div class="upcoming-tickets">
                   <p class="upcoming-tickets__label">Ticketreservierung</p>
-                  <div class="upcoming-tickets__actions">
+                  <div class="upcoming-tickets__buttons nur-vorschau">
+                    <a class="button-link button-link--primary" href="mailto:mail@hofgutrosenau-tuebingen.de?subject=Ticketreservierung%20Trio%20Lema%C3%AEtre%20am%204.11.26">
+                      <span><span class="button-link__value">mail@hofgutrosenau-tuebingen.de</span></span>
+                      <svg class="button-link__icon nur-vorschau" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5.5" width="18" height="13" rx="1.5"/><path d="m3.5 6.5 8.5 7 8.5-7"/></svg>
+                      <span class="button-link__arrow nur-live" aria-hidden="true">↗</span>
+                    </a>
+                    <a class="button-link button-link--phone" href="tel:+49707168866">
+                      <span><span class="button-link__value">07071 68866</span></span>
+                      <svg class="button-link__icon nur-vorschau" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 3.5h3.5l1.7 4.3-2.2 1.4a11 11 0 0 0 6.8 6.8l1.4-2.2 4.3 1.7V19a1.5 1.5 0 0 1-1.5 1.5A16.5 16.5 0 0 1 3.5 5 1.5 1.5 0 0 1 5 3.5z"/></svg>
+                      <span class="button-link__arrow nur-live" aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                  <div class="upcoming-tickets__actions nur-live">
                     <a class="ticket-box ticket-box--mail" href="mailto:mail@hofgutrosenau-tuebingen.de?subject=Ticketreservierung%20Trio%20Lema%C3%AEtre%20am%204.11.26">
                       <span class="ticket-box__label">Per Mail reservieren <span aria-hidden="true">↗</span></span>
                       <span class="ticket-box__value">mail@hofgutrosenau-tuebingen.de</span>
@@ -554,13 +587,17 @@
                   </div>
                   <p class="upcoming-tickets__note">Restkarten gibt es außerdem an der Abendkasse.</p>
                 </div>
+                </div>
               </div>
             </article>
           </div>
 
           <!-- Archiv vergangener Konzerte: neuester Flyer zuerst; Breite ergibt sich aus dem Seitenverhältnis des Bildes -->
           <div class="past-shows nur-vorschau" data-reveal>
-            <ul class="past-shelf">
+            <div class="past-shows__text">
+              <p>Auf Festivals bringen wir pulsierende Grooves, Rap und spontane Improvisation – ein Set mit Energie, Kontrast und klarer eigener Handschrift. Im Konzert sind wir nuanciert genug für den intimen Raum und druckvoll genug für den vollen Saal, vom zarten Gesang bis zum Bounce des Beats. Und für besondere Abende spielen wir einen urbanen Livesound: persönlich, musikalisch offen und weit entfernt von austauschbarer Hintergrundmusik.</p>
+            </div>
+            <ul class="past-shelf" aria-label="Vergangene Konzerte">
               <li class="past-show is-open">
                 <button type="button" aria-expanded="true">
                   <img src="media/image/flyer-rosenau-2026-11-04.webp" alt="Flyer: Trio Lemaître live im Hofgut Rosenau, Tübingen, 4.11.26" width="900" height="1600" loading="lazy">
@@ -572,7 +609,6 @@
                 </button>
               </li>
             </ul>
-            <h3 class="past-shows__title">Vergangene Konzerte</h3>
           </div>
           <script>
             // Fächer: Hover (Desktop) oder Tippen/Tab (überall) holt einen Flyer nach vorn
@@ -602,8 +638,9 @@
               <h2 id="band-title">Drei Cousins.<br><span class="band-title-line">Eine <span class="font-baskerville">Klangsprache.</span></span></h2>
             </div>
             <div data-reveal>
-              <blockquote>„Die Arrangements des Trios lassen stets Raum für Liveimprovisation.“</blockquote>
-              <p>Feine Linien von Geige, Gitarre und Bass treffen auf Gesang und Rap. Eigene Texte treten mit den Original-Lyrics in einen Dialog – mal zart, mal direkt, immer live.</p>
+              <blockquote class="nur-live">„Die Arrangements des Trios lassen stets Raum für Liveimprovisation.“</blockquote>
+              <p class="nur-live">Feine Linien von Geige, Gitarre und Bass treffen auf Gesang und Rap. Eigene Texte treten mit den Original-Lyrics in einen Dialog – mal zart, mal direkt, immer live.</p>
+              <p class="nur-vorschau">Feine Linien von Geige, Gitarre und Bass treffen auf Gesang und Rap. Eigene Texte treten mit den Original-Lyrics in einen Dialog – mal zart, mal direkt, immer live. Und jedes Arrangement lässt Raum, im Moment zu improvisieren.</p>
             </div>
           </div>
 
@@ -658,11 +695,13 @@
             <div class="booking-links">
               <a class="button-link" href="tel:+4915787940129">
                 <span>Telefon</span>
-                <span class="button-link__arrow" aria-hidden="true">↗</span>
+                <svg class="button-link__icon nur-vorschau" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 3.5h3.5l1.7 4.3-2.2 1.4a11 11 0 0 0 6.8 6.8l1.4-2.2 4.3 1.7V19a1.5 1.5 0 0 1-1.5 1.5A16.5 16.5 0 0 1 3.5 5 1.5 1.5 0 0 1 5 3.5z"/></svg>
+                <span class="button-link__arrow nur-live" aria-hidden="true">↗</span>
               </a>
               <a class="button-link" href="https://www.instagram.com/triolemaitre" target="_blank" rel="noreferrer">
                 <span>Instagram</span>
-                <span class="button-link__arrow" aria-hidden="true">↗</span>
+                <svg class="button-link__icon nur-vorschau" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.1"/><circle cx="17.4" cy="6.8" r="0.6"/></svg>
+                <span class="button-link__arrow nur-live" aria-hidden="true">↗</span>
               </a>
             </div>
 
@@ -710,7 +749,8 @@
               <div>
                 <button type="submit" class="button-link btn-booking-submit">
                   <span>Anfrage senden</span>
-                  <span class="button-link__arrow" aria-hidden="true">↗</span>
+                  <svg class="button-link__icon nur-vorschau" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg>
+                  <span class="button-link__arrow nur-live" aria-hidden="true">↗</span>
                 </button>
               </div>
             </form>
