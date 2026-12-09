@@ -166,6 +166,13 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
     const link = event.target.closest("a");
+    // Eingeklappt ist die Platte nur Anzeige: Antippen klappt aus, Links gelten erst im Menü (Tastatur: detail 0, darf immer)
+    if (link && !offen && event.detail !== 0) {
+      event.preventDefault();
+      event.stopPropagation();
+      oeffnen();
+      return;
+    }
     if (!link) {
       if (offen) { schliessen(); } else { oeffnen(); }
       return;

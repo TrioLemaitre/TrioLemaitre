@@ -962,3 +962,21 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
 .footer-contact a[href*="instagram"] span {
   display: none;
 }
+
+/* Handy: Badge und Kasten mittig, mit Luft links/rechts (auch für die überstehenden Rahmenlinien); Text ebenso eingerückt */
+@media (max-width: 800px) {
+  .upcoming-details {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .upcoming-box {
+    max-width: calc(100% - 2.5rem);
+  }
+
+  .past-shows__text {
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+}
