@@ -523,228 +523,16 @@ function init_video_showcase() {
 
   player.volume = Number.isFinite(storedVolume) ? Math.min(Math.max(storedVolume, 0), 1) : 0.85;
 
-  // Custom Video Controls initialization
-  const wrapper = player.closest(".video-wrapper");
+  // Eigene Leiste (Fortschritt aus der Session-Liste, sonst der in der Leiste); fehlt sie, die des Browsers
   const layout = player.closest(".player-layout");
   const progressContainer = layout && (layout.querySelector(".session-track") || layout.querySelector(".progress-container") || layout.querySelector(".video-meta"));
-  if (wrapper && wrapper.querySelector(".custom-video-controls") && progressContainer && progressContainer.querySelector(".progress-slider") && progressContainer.querySelector(".progress-track-fill")) {
-    const controls = wrapper.querySelector(".custom-video-controls");
-    const startButton = wrapper.querySelector(".video-start-button");
-    const playPauseBtn = controls.querySelector(".play-pause-btn");
-    const playIcon = playPauseBtn.querySelector(".icon-play");
-    const pauseIcon = playPauseBtn.querySelector(".icon-pause");
-    
-    const progressSlider = progressContainer.querySelector(".progress-slider");
-    const progressFill = progressContainer.querySelector(".progress-track-fill");
-    const fullscreenSlider = controls.querySelector(".fullscreen-progress-slider");
-    const fullscreenFill = controls.querySelector(".fullscreen-progress-fill");
-    if (fullscreenSlider) fullscreenSlider.addEventListener("input", function () {
-      progressSlider.value = fullscreenSlider.value;
-      progressSlider.dispatchEvent(new Event("input"));
-    });
-    if (fullscreenSlider) fullscreenSlider.addEventListener("change", function () {
-      progressSlider.value = fullscreenSlider.value;
-      progressSlider.dispatchEvent(new Event("change"));
-    });
-    const currentTimeDisplay = controls.querySelector(".current-time");
-    const durationTimeDisplay = controls.querySelector(".duration-time");
-    
-    const muteBtn = controls.querySelector(".mute-btn");
-    const volumeUpIcon = muteBtn.querySelector(".icon-volume-up");
-    const volumeOffIcon = muteBtn.querySelector(".icon-volume-off");
-    const volumeSlider = controls.querySelector(".volume-slider");
-    const volumeFill = controls.querySelector(".volume-track-fill");
-    
-    const fullscreenBtn = controls.querySelector(".fullscreen-btn");
-    const fullscreenEnterIcon = fullscreenBtn.querySelector(".icon-fullscreen-enter");
-    const fullscreenExitIcon = fullscreenBtn.querySelector(".icon-fullscreen-exit");
-
-    function formatTime(seconds) {
-      if (!Number.isFinite(seconds) || seconds < 0) return "00:00";
-      const mins = Math.floor(seconds / 60);
-      const secs = Math.floor(seconds % 60);
-      return String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
-    }
-
-    function togglePlay() {
-      if (player.paused) {
-        player.play().catch(function (err) {
-          console.warn("Play failed:", err);
-        });
-      } else {
-        player.pause();
-      }
-    }
-
-    playPauseBtn.addEventListener("click", togglePlay);
-    if (startButton) startButton.addEventListener("click", togglePlay);
-    player.addEventListener("click", togglePlay);
-
-    player.addEventListener("play", function () {
-      wrapper.classList.add("has-started");
-      player.closest(".player-layout").classList.add("has-played");
-      showControls();
-      playPauseBtn.setAttribute("aria-label", "Pausieren");
-      playIcon.style.display = "none";
-      pauseIcon.style.display = "block";
-      resetIdleTimer();
-    });
-
-    player.addEventListener("pause", function () {
-      playPauseBtn.setAttribute("aria-label", "Abspielen");
-      playIcon.style.display = "block";
-      pauseIcon.style.display = "none";
-      showControls();
-    });
-
-    player.addEventListener("ended", function () {
-      progressSlider.value = 0;
-      progressFill.style.width = "0%";
-      if (fullscreenSlider) fullscreenSlider.value = "0";
-      if (fullscreenFill) fullscreenFill.style.width = "0%";
-      currentTimeDisplay.textContent = formatTime(0);
-      playIcon.style.display = "block";
-      pauseIcon.style.display = "none";
-      showControls();
-    });
-
-    function updateProgress() {
-      if (player.duration) {
-        const percentage = (player.currentTime / player.duration) * 100;
-        progressSlider.value = percentage;
-        progressFill.style.width = percentage + "%";
-        if (fullscreenSlider) fullscreenSlider.value = percentage;
-        if (fullscreenFill) fullscreenFill.style.width = percentage + "%";
-      }
-      currentTimeDisplay.textContent = formatTime(player.currentTime);
-    }
-
-    player.addEventListener("timeupdate", function () {
-      if (!isSeeking) {
-        updateProgress();
-      }
-    });
-
-    player.addEventListener("loadedmetadata", function () {
-      durationTimeDisplay.textContent = formatTime(player.duration);
-      updateProgress();
-    });
-
-    let isSeeking = false;
-    progressSlider.addEventListener("input", function () {
-      isSeeking = true;
-      const percentage = Number(progressSlider.value);
-      progressFill.style.width = percentage + "%";
-      if (fullscreenSlider) fullscreenSlider.value = percentage;
-      if (fullscreenFill) fullscreenFill.style.width = percentage + "%";
-      if (player.duration) {
-        currentTimeDisplay.textContent = formatTime((percentage / 100) * player.duration);
-      }
-    });
-
-    progressSlider.addEventListener("change", function () {
-      const percentage = Number(progressSlider.value);
-      if (player.duration) {
-        player.currentTime = (percentage / 100) * player.duration;
-      }
-      isSeeking = false;
-      resetIdleTimer();
-    });
-
-    function updateVolumeUI() {
-      const isMuted = player.muted || player.volume === 0;
-      volumeSlider.value = isMuted ? 0 : player.volume;
-      volumeFill.style.width = (isMuted ? 0 : player.volume * 100) + "%";
-      
-      if (isMuted) {
-        volumeUpIcon.style.display = "none";
-        volumeOffIcon.style.display = "block";
-      } else {
-        volumeUpIcon.style.display = "block";
-        volumeOffIcon.style.display = "none";
-      }
-    }
-
-    player.addEventListener("volumechange", updateVolumeUI);
-
-    volumeSlider.addEventListener("input", function () {
-      player.volume = Number(volumeSlider.value);
-      player.muted = false;
-    });
-
-    muteBtn.addEventListener("click", function () {
-      player.muted = !player.muted;
-    });
-
-    // Initialize Volume UI
-    updateVolumeUI();
-
-    function toggleFullscreen() {
-      if (!document.fullscreenElement) {
-        wrapper.requestFullscreen().catch(function (err) {
-          console.warn("Fullscreen failed:", err);
-        });
-      } else {
-        document.exitFullscreen();
-      }
-    }
-
-    fullscreenBtn.addEventListener("click", toggleFullscreen);
-    player.addEventListener("dblclick", toggleFullscreen);
-
-    document.addEventListener("fullscreenchange", function () {
-      const isFullscreen = document.fullscreenElement === wrapper;
-      fullscreenEnterIcon.style.display = isFullscreen ? "none" : "block";
-      fullscreenExitIcon.style.display = isFullscreen ? "block" : "none";
-      wrapper.classList.toggle("is-fullscreen", isFullscreen);
-      showControls();
-
-      const customCursor = document.querySelector(".custom-cursor");
-      if (customCursor) {
-        if (isFullscreen) {
-          wrapper.appendChild(customCursor);
-        } else {
-          document.body.appendChild(customCursor);
-        }
-      }
-    });
-
-    // Controls Auto-Hide Logic
-    let idleTimeout = null;
-
-    function showControls() {
-      if (!wrapper.classList.contains("has-started")) {
-        return;
-      }
-      controls.classList.remove("is-hidden");
-      const customCursor = document.querySelector(".custom-cursor");
-      if (customCursor) {
-        customCursor.classList.remove("is-video-playing-idle");
-      }
-      resetIdleTimer();
-    }
-
-    function hideControls() {
-      controls.classList.add("is-hidden");
-    }
-
-    function resetIdleTimer() {
-      if (idleTimeout) {
-        clearTimeout(idleTimeout);
-      }
-      idleTimeout = setTimeout(hideControls, 4000);
-    }
-
-    wrapper.addEventListener("mousemove", showControls);
-    wrapper.addEventListener("mouseenter", showControls);
-    wrapper.addEventListener("pointerdown", showControls);
-    wrapper.addEventListener("focusin", showControls);
-    wrapper.addEventListener("mouseleave", function () {
-      resetIdleTimer();
-    });
-  } else {
+  if (!progressContainer || !init_video_controls(player, progressContainer.querySelector(".progress-slider"), progressContainer.querySelector(".progress-track-fill"))) {
     player.controls = true;
   }
+  // Weitere Videos mit derselben Leiste (Vorschau: Rückblick bei den Live-Events)
+  document.querySelectorAll(".video-wrapper video:not(#session-player)").forEach(function (video) {
+    if (!init_video_controls(video)) video.controls = true;
+  });
 
   buttons.forEach(function (button) {
     button.addEventListener("click", function () {
@@ -758,6 +546,227 @@ function init_video_showcase() {
   });
 
   select_media(0, false);
+}
+
+function init_video_controls(player, progressSlider, progressFill) {
+  const wrapper = player.closest(".video-wrapper");
+  const controls = wrapper && wrapper.querySelector(".custom-video-controls");
+  if (!controls) return false;
+  // Ohne eigene Fortschrittsleiste außerhalb ist die in der Leiste die einzige
+  progressSlider = progressSlider || controls.querySelector(".fullscreen-progress-slider");
+  progressFill = progressFill || controls.querySelector(".fullscreen-progress-fill");
+  if (!progressSlider || !progressFill) return false;
+
+  const startButton = wrapper.querySelector(".video-start-button");
+  const playPauseBtn = controls.querySelector(".play-pause-btn");
+  const playIcon = playPauseBtn.querySelector(".icon-play");
+  const pauseIcon = playPauseBtn.querySelector(".icon-pause");
+  
+  const fullscreenSlider = controls.querySelector(".fullscreen-progress-slider");
+  const fullscreenFill = controls.querySelector(".fullscreen-progress-fill");
+  const spiegeln = fullscreenSlider && fullscreenSlider !== progressSlider;
+  if (spiegeln) fullscreenSlider.addEventListener("input", function () {
+    progressSlider.value = fullscreenSlider.value;
+    progressSlider.dispatchEvent(new Event("input"));
+  });
+  if (spiegeln) fullscreenSlider.addEventListener("change", function () {
+    progressSlider.value = fullscreenSlider.value;
+    progressSlider.dispatchEvent(new Event("change"));
+  });
+  const currentTimeDisplay = controls.querySelector(".current-time");
+  const durationTimeDisplay = controls.querySelector(".duration-time");
+  
+  const muteBtn = controls.querySelector(".mute-btn");
+  const volumeUpIcon = muteBtn.querySelector(".icon-volume-up");
+  const volumeOffIcon = muteBtn.querySelector(".icon-volume-off");
+  const volumeSlider = controls.querySelector(".volume-slider");
+  const volumeFill = controls.querySelector(".volume-track-fill");
+  
+  const fullscreenBtn = controls.querySelector(".fullscreen-btn");
+  const fullscreenEnterIcon = fullscreenBtn.querySelector(".icon-fullscreen-enter");
+  const fullscreenExitIcon = fullscreenBtn.querySelector(".icon-fullscreen-exit");
+
+  function formatTime(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return "00:00";
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
+  }
+
+  function togglePlay() {
+    if (player.paused) {
+      player.play().catch(function (err) {
+        console.warn("Play failed:", err);
+      });
+    } else {
+      player.pause();
+    }
+  }
+
+  playPauseBtn.addEventListener("click", togglePlay);
+  if (startButton) startButton.addEventListener("click", togglePlay);
+  player.addEventListener("click", togglePlay);
+
+  player.addEventListener("play", function () {
+    wrapper.classList.add("has-started");
+    if (player.closest(".player-layout")) player.closest(".player-layout").classList.add("has-played");
+    showControls();
+    playPauseBtn.setAttribute("aria-label", "Pausieren");
+    playIcon.style.display = "none";
+    pauseIcon.style.display = "block";
+    resetIdleTimer();
+  });
+
+  player.addEventListener("pause", function () {
+    playPauseBtn.setAttribute("aria-label", "Abspielen");
+    playIcon.style.display = "block";
+    pauseIcon.style.display = "none";
+    showControls();
+  });
+
+  player.addEventListener("ended", function () {
+    progressSlider.value = 0;
+    progressFill.style.width = "0%";
+    if (fullscreenSlider) fullscreenSlider.value = "0";
+    if (fullscreenFill) fullscreenFill.style.width = "0%";
+    currentTimeDisplay.textContent = formatTime(0);
+    playIcon.style.display = "block";
+    pauseIcon.style.display = "none";
+    showControls();
+  });
+
+  function updateProgress() {
+    if (player.duration) {
+      const percentage = (player.currentTime / player.duration) * 100;
+      progressSlider.value = percentage;
+      progressFill.style.width = percentage + "%";
+      if (fullscreenSlider) fullscreenSlider.value = percentage;
+      if (fullscreenFill) fullscreenFill.style.width = percentage + "%";
+    }
+    currentTimeDisplay.textContent = formatTime(player.currentTime);
+  }
+
+  player.addEventListener("timeupdate", function () {
+    if (!isSeeking) {
+      updateProgress();
+    }
+  });
+
+  player.addEventListener("loadedmetadata", function () {
+    durationTimeDisplay.textContent = formatTime(player.duration);
+    updateProgress();
+  });
+
+  let isSeeking = false;
+  progressSlider.addEventListener("input", function () {
+    isSeeking = true;
+    const percentage = Number(progressSlider.value);
+    progressFill.style.width = percentage + "%";
+    if (fullscreenSlider) fullscreenSlider.value = percentage;
+    if (fullscreenFill) fullscreenFill.style.width = percentage + "%";
+    if (player.duration) {
+      currentTimeDisplay.textContent = formatTime((percentage / 100) * player.duration);
+    }
+  });
+
+  progressSlider.addEventListener("change", function () {
+    const percentage = Number(progressSlider.value);
+    if (player.duration) {
+      player.currentTime = (percentage / 100) * player.duration;
+    }
+    isSeeking = false;
+    resetIdleTimer();
+  });
+
+  function updateVolumeUI() {
+    const isMuted = player.muted || player.volume === 0;
+    volumeSlider.value = isMuted ? 0 : player.volume;
+    volumeFill.style.width = (isMuted ? 0 : player.volume * 100) + "%";
+    
+    if (isMuted) {
+      volumeUpIcon.style.display = "none";
+      volumeOffIcon.style.display = "block";
+    } else {
+      volumeUpIcon.style.display = "block";
+      volumeOffIcon.style.display = "none";
+    }
+  }
+
+  player.addEventListener("volumechange", updateVolumeUI);
+
+  volumeSlider.addEventListener("input", function () {
+    player.volume = Number(volumeSlider.value);
+    player.muted = false;
+  });
+
+  muteBtn.addEventListener("click", function () {
+    player.muted = !player.muted;
+  });
+
+  // Initialize Volume UI
+  updateVolumeUI();
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      wrapper.requestFullscreen().catch(function (err) {
+        console.warn("Fullscreen failed:", err);
+      });
+    } else {
+      document.exitFullscreen();
+    }
+  }
+
+  fullscreenBtn.addEventListener("click", toggleFullscreen);
+  player.addEventListener("dblclick", toggleFullscreen);
+
+  document.addEventListener("fullscreenchange", function () {
+    const isFullscreen = document.fullscreenElement === wrapper;
+    fullscreenEnterIcon.style.display = isFullscreen ? "none" : "block";
+    fullscreenExitIcon.style.display = isFullscreen ? "block" : "none";
+    wrapper.classList.toggle("is-fullscreen", isFullscreen);
+    showControls();
+
+    // Cursor ins Vollbild-Element (nur dort ist er sichtbar); gleich für jede Leiste, sonst holt eine andere ihn wieder heraus
+    const customCursor = document.querySelector(".custom-cursor");
+    if (customCursor) {
+      (document.fullscreenElement || document.body).appendChild(customCursor);
+    }
+  });
+
+  // Controls Auto-Hide Logic
+  let idleTimeout = null;
+
+  function showControls() {
+    if (!wrapper.classList.contains("has-started")) {
+      return;
+    }
+    controls.classList.remove("is-hidden");
+    const customCursor = document.querySelector(".custom-cursor");
+    if (customCursor) {
+      customCursor.classList.remove("is-video-playing-idle");
+    }
+    resetIdleTimer();
+  }
+
+  function hideControls() {
+    controls.classList.add("is-hidden");
+  }
+
+  function resetIdleTimer() {
+    if (idleTimeout) {
+      clearTimeout(idleTimeout);
+    }
+    idleTimeout = setTimeout(hideControls, 4000);
+  }
+
+  wrapper.addEventListener("mousemove", showControls);
+  wrapper.addEventListener("mouseenter", showControls);
+  wrapper.addEventListener("pointerdown", showControls);
+  wrapper.addEventListener("focusin", showControls);
+  wrapper.addEventListener("mouseleave", function () {
+    resetIdleTimer();
+  });
+  return true;
 }
 
 function select_media(index, shouldPlay) {

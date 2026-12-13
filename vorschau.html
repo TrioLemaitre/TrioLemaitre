@@ -59,11 +59,11 @@
 
       if (VARIANTE !== "live") {
         // document.write, damit die Styles vor dem ersten Rendern da sind (kein Aufblitzen der Live-Optik)
-        document.write('<link rel="stylesheet" href="styles/vorschau.css?v=motion6-20261213">'
+        document.write('<link rel="stylesheet" href="styles/vorschau.css?v=mitte-20261213">'
           + '<link rel="stylesheet" href="styles/fade-sections.css">'
           + '<script src="fade-sections.js"><\/script>'
           + '<script src="polaroid.js?v=5"><\/script>'
-          + '<script src="motion.js?v=3"><\/script>'
+          + '<script src="motion.js?v=4"><\/script>'
           // Handy: Schallplatte statt Leiste (Media Query in schallplatte.css)
           + '<link rel="stylesheet" href="styles/schallplatte.css?v=scharf-20261209"><script src="schallplatte.js?v=menu-20261209"><\/script>');
       }
@@ -132,7 +132,7 @@
       }
     </script>
 
-    <script src="common.js?v=events-20261014"></script>
+    <script src="common.js?v=vollbild-20261213"></script>
     <script>
       const META = {
         title: "Trio Lemaître",
@@ -411,31 +411,31 @@
             <!-- Vorschau: Thumbnails statt Liste; ein Klick holt den Player in die Kachel (video-feld in vorschau.css) -->
             <ul class="video-feld nur-vorschau" aria-label="Live Sessions">
               <li class="video-kachel">
-                <button class="video-kachel__knopf" type="button" data-kachel="0">
+                <button class="video-kachel__knopf" type="button">
                   <img src="media/image/thumb-sunny.webp" alt="" width="640" height="360" loading="lazy">
                   <span class="video-kachel__titel">Sunny</span>
                 </button>
               </li>
               <li class="video-kachel">
-                <button class="video-kachel__knopf" type="button" data-kachel="1">
+                <button class="video-kachel__knopf" type="button">
                   <img src="media/image/thumb-black-orpheus.webp" alt="" width="640" height="360" loading="lazy">
                   <span class="video-kachel__titel">Black Orpheus</span>
                 </button>
               </li>
               <li class="video-kachel">
-                <button class="video-kachel__knopf" type="button" data-kachel="2">
+                <button class="video-kachel__knopf" type="button">
                   <img src="media/image/thumb-get-out.webp" alt="" width="640" height="360" loading="lazy">
                   <span class="video-kachel__titel">Get Out</span>
                 </button>
               </li>
               <li class="video-kachel">
-                <button class="video-kachel__knopf" type="button" data-kachel="3">
+                <button class="video-kachel__knopf" type="button">
                   <img src="media/image/thumb-sir-duke.webp" alt="" width="640" height="360" loading="lazy">
                   <span class="video-kachel__titel">Sir Duke</span>
                 </button>
               </li>
               <li class="video-kachel">
-                <button class="video-kachel__knopf" type="button" data-kachel="4">
+                <button class="video-kachel__knopf" type="button">
                   <img src="media/image/thumb-army-of-me.webp" alt="" width="640" height="360" loading="lazy">
                   <span class="video-kachel__titel">Army of Me</span>
                 </button>
@@ -569,39 +569,50 @@
               if (VARIANTE === "live") return;
               const player = document.getElementById("session-player");
               const wrapper = player.closest(".video-wrapper");
-              document.querySelectorAll(".video-kachel__knopf").forEach(function (knopf) {
+              const feld = document.querySelector(".video-feld");
+              const kacheln = Array.from(feld.children);
+              // Plätze rund ums große Video (data-platz, CSS). Jede Kachel hat ihre Seite, die zweite nimmt den Platz der geöffneten.
+              // Ist schon eins offen, tauschen nur die beiden: nichts springt quer übers Feld
+              const heim = ["lo", null, "ro", "lu", "ru"];
+              kacheln.forEach(function (kachel, i) {
+                const knopf = kachel.querySelector(".video-kachel__knopf");
                 knopf.addEventListener("click", function () {
-                  document.querySelectorAll(".video-kachel").forEach(function (k) {
-                    k.classList.toggle("is-open", k === knopf.parentElement);
-                  });
-                  knopf.parentElement.appendChild(wrapper);
-                  select_media(Number(knopf.dataset.kachel), true);
+                  const offen = feld.querySelector(".is-open");
+                  if (offen) {
+                    offen.dataset.platz = kachel.dataset.platz;
+                  } else {
+                    kacheln.forEach(function (k, j) { k.dataset.platz = heim[j] || heim[i]; });
+                  }
+                  kachel.dataset.platz = "mitte";
+                  kacheln.forEach(function (k) { k.classList.toggle("is-open", k === kachel); });
+                  player.poster = knopf.querySelector("img").src; // bis das Video läuft, steht sein eigenes Bild da
+                  kachel.appendChild(wrapper);
+                  select_media(i, true);
                 });
               });
-              let letztes = null;
-              function cursor_play(event) {
+              let x = -1, y = -1;
+              function cursor_play(ziel) {
                 const cursor = document.querySelector(".custom-cursor");
-                letztes = event;
-                if (!cursor || !event || !(event.target instanceof Element)) return;
-                const ueberPlayer = Boolean(event.target.closest("#session-player, .video-start-button"));
-                // Rückblick-Video (Live-Events): Klick startet/pausiert es auch; über der nativen Steuerleiste unten bleibt der Punkt
-                const recap = event.target.closest(".event-recap__video");
-                const ueberRecap = Boolean(recap) && event.clientY < recap.getBoundingClientRect().bottom - 48;
-                cursor.classList.toggle("is-play", Boolean(event.target.closest(".video-kachel__knopf")) || (ueberPlayer && player.paused) || (ueberRecap && recap.paused));
-                cursor.classList.toggle("is-pause", (ueberPlayer && !player.paused) || (ueberRecap && !recap.paused));
+                if (!cursor || !(ziel instanceof Element)) return;
+                // Session-Player oder Rückblick-Video (Live-Auftritte): über dem Bild Play/Pause, über der Leiste der Punkt
+                const flaeche = ziel.closest("video, .video-start-button");
+                const video = flaeche && flaeche.closest(".video-wrapper").querySelector("video");
+                cursor.classList.toggle("is-play", Boolean(ziel.closest(".video-kachel__knopf")) || Boolean(video && video.paused));
+                cursor.classList.toggle("is-pause", Boolean(video && !video.paused));
               }
-              document.addEventListener("pointermove", cursor_play, { passive: true });
-              // Rückblick-Video: Klick aufs Bild startet/pausiert wie oben (über der Steuerleiste unten macht die das selbst).
-              // preventDefault, damit Browser, die selbst umschalten, nicht doppelt schalten
-              document.addEventListener("click", function (event) {
-                const recap = event.target instanceof Element && event.target.closest(".event-recap__video");
-                if (!recap || event.clientY >= recap.getBoundingClientRect().bottom - 48) return;
-                event.preventDefault();
-                if (recap.paused) recap.play(); else recap.pause();
-              });
-              // Capture am Dokument: Medien-Events steigen nicht auf, und das Recap-Video steht beim Ausführen noch nicht im HTML
+              document.addEventListener("pointermove", function (event) {
+                x = event.clientX;
+                y = event.clientY;
+                cursor_play(event.target);
+              }, { passive: true });
+              // Ohne Mausbewegung neu schauen, was unter dem Cursor liegt: nach Play/Pause und wenn die Kacheln umgezogen sind
+              function neu_pruefen() {
+                if (x >= 0) cursor_play(document.elementFromPoint(x, y));
+              }
+              feld.addEventListener("transitionend", neu_pruefen);
+              // Capture am Dokument: Medien-Events steigen nicht auf, und das Rückblick-Video steht beim Ausführen noch nicht im HTML
               ["play", "pause"].forEach(function (typ) {
-                document.addEventListener(typ, function () { cursor_play(letztes); }, true);
+                document.addEventListener(typ, neu_pruefen, true);
               });
             })();
           </script>
@@ -613,7 +624,7 @@
           <div class="events-heading">
             <div data-reveal>
               <p class="eyebrow nur-live">Die Events</p>
-              <h2 id="events-title">Live-Events</h2>
+              <h2 id="events-title">Live-Auftritte</h2>
             </div>
             <div class="nur-vorschau" data-reveal>
               <p>Ob Festival, Konzertsaal oder besonderer Abend: Wir bringen pulsierende Grooves, Rap und spontane Improvisation auf die Bühne – vom zarten Gesang bis zum Bounce des Beats, immer mit eigener Handschrift.</p>
@@ -722,9 +733,61 @@
               <div class="event-recap nur-vorschau" data-panel="recap-piccolo" inert>
                 <div class="upcoming-box">
                   <h3 class="event-recap__titel">Rückblick<small>Piccolo Sole d'Oro, Tübingen · 14.05.26</small></h3>
-                  <video class="event-recap__video" controls preload="none" playsinline poster="media/image/thumb-black-orpheus.webp" aria-label="Recap-Video vom Abend im Piccolo Sole d'Oro">
-                    <source src="media/video/black-orpheus.mp4" type="video/mp4">
-                  </video>
+                  <!-- Gleiche Leiste wie die Sessions oben (init_video_controls in common.js, Styles unter .event-recap .video-wrapper) -->
+                  <div class="video-wrapper event-recap__video">
+                    <video preload="none" playsinline poster="media/image/thumb-black-orpheus.webp" aria-label="Recap-Video vom Abend im Piccolo Sole d'Oro">
+                      <source src="media/video/black-orpheus.mp4" type="video/mp4">
+                    </video>
+                    <button class="video-start-button" type="button" aria-label="Video abspielen">
+                      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                    </button>
+                    <div class="video-controls-slot">
+                <div class="custom-video-controls is-hidden" aria-label="Video-Steuerung">
+                      <button class="control-btn play-pause-btn" aria-label="Abspielen">
+                        <svg class="icon icon-play" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M8 5v14l11-7z"/>
+                        </svg>
+                        <svg class="icon icon-pause" viewBox="0 0 24 24" fill="currentColor" style="display: none;">
+                          <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                        </svg>
+                      </button>
+                      <span class="video-titel nur-vorschau">Piccolo Sole d'Oro</span>
+
+                      <div class="fullscreen-progress">
+                        <span class="time-display current-time">00:00</span>
+                        <div class="slider-wrapper">
+                          <div class="slider-track-fill fullscreen-progress-fill" style="width: 0%;"></div>
+                          <input type="range" class="fullscreen-progress-slider" min="0" max="100" value="0" step="0.01" aria-label="Videofortschritt im Vollbild">
+                        </div>
+                        <span class="time-display duration-time">00:00</span>
+                      </div>
+                      <div class="volume-container">
+                        <button class="control-btn mute-btn" aria-label="Stummschalten">
+                          <svg class="icon icon-volume-up" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+                          </svg>
+                          <svg class="icon icon-volume-off" viewBox="0 0 24 24" fill="currentColor" style="display: none;">
+                            <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.21.05-.42.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>
+                          </svg>
+                        </button>
+                        <div class="slider-wrapper volume-slider-wrapper">
+                          <div class="slider-track-fill volume-track-fill" style="width: 85%;"></div>
+                          <input type="range" class="volume-slider" min="0" max="1" value="0.85" step="0.01" aria-label="Lautstärke">
+                        </div>
+                      </div>
+
+                      <button class="control-btn fullscreen-btn" aria-label="Vollbild">
+                        <svg class="icon icon-fullscreen-enter" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>
+                        </svg>
+                        <svg class="icon icon-fullscreen-exit" viewBox="0 0 24 24" fill="currentColor" style="display: none;">
+                          <path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/>
+                        </svg>
+                      </button>
+                    </div>
+                    </div>
+  
+                  </div>
                   <ul class="event-recap__bilder">
                     <li><img src="media/image/portrait-trio.webp" alt="" loading="lazy"></li>
                     <li><img src="media/image/portrait-stairs.webp" alt="" loading="lazy"></li>

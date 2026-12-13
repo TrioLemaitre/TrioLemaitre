@@ -10,12 +10,12 @@
     if (ruhig) {
       return;
     }
-    // Beim Reinscrollen in eine Sektion: Headline-Wörter werden nacheinander scharf, Einleitungstexte leuchten auf (CSS)
+    // Beim Reinscrollen in eine Sektion: Headline-Wörter werden nacheinander scharf, Einleitungstexte blenden als Block ein (CSS)
     document.querySelectorAll("#content > section:not(.hero) h2").forEach(function (h2) {
       in_woerter(h2, "hat-woerter");
     });
     document.querySelectorAll(":is(.sound-heading, .events-heading, .band-intro) > div:last-child p, .booking-bottom > p").forEach(function (absatz) {
-      in_woerter(absatz, "hat-lesewoerter");
+      absatz.classList.add("blendet-ein");
     });
     if (maus) {
       magnet_knoepfe();

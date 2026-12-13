@@ -25,7 +25,7 @@
 }
 
 /* Hero: das Sunny-Video mit Teal-Filter statt des Fotos, ohne Loch im Porträt am Cursor.
-   Harte Kante zur nächsten Sektion: die Hero blendet nicht aus (fade-sections.css; [id] schlägt dessen Regel), sie scrollt einfach weg. */
+   Die Hero blendet nicht beim Sektionswechsel aus (fade-sections.css; [id] schlägt dessen Regel), sondern erst spät beim Wegscrollen (hero-aus unten). */
 .hero-image {
   display: none;
 }
@@ -160,9 +160,11 @@ h2 .font-baskerville {
    Die Headline richtet sich nach ihrer Spalte (cqi), so bleibt "Eine Klangsprache." immer eine Zeile:
    in Gespenst Black ist sie ~8,4 em breit, 11.5cqi × 8,4 ≈ 97 % der Spalte */
 @media (min-width: 801px) {
+  /* Headline und Absatz auf gemeinsamer Mitte, wie im Events-Kopf */
   .sound-heading,
   .band-intro {
     grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+    align-items: center;
   }
 }
 
@@ -699,7 +701,7 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
   gap: clamp(3rem, 7vw, 8rem);
-  align-items: end;
+  align-items: center;
 }
 
 .events-heading p {
@@ -832,9 +834,6 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
 }
 
 .event-recap__video {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 9;
   border: 2px solid var(--color-ink);
   background: var(--color-ink);
 }
@@ -1133,9 +1132,12 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   }
 }
 
-/* Sound: lose gestreute Video-Kacheln statt Liste. Die offene Kachel wird groß, die anderen rücken klein zur Seite */
+/* Sound: lose gestreute Video-Kacheln statt Liste. Ein Klick holt den Player in die Kachel; sie gleitet groß in die Mitte,
+   die anderen an die Seiten (data-platz setzt vorschau.html). Absolut positioniert, damit alles gleitet statt umzubrechen.
+   Maße in cqw (= Prozent der Breite von .player-layout), dazu rem für Titel und Player-Leiste */
 .sound .player-layout {
   display: block;
+  container-type: inline-size;
 }
 
 .sound .sound-video-stack {
@@ -1143,45 +1145,44 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
 }
 
 .video-feld {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: clamp(1rem, 2.5vw, 2rem);
+  --gleiten: cubic-bezier(0.5, 0, 0.2, 1);
+
+  position: relative;
+  height: calc(38cqw + 8.5rem);
   margin: 0;
-  padding: 1rem 0;
+  padding: 0;
   list-style: none;
+  transition: height 800ms var(--gleiten);
 }
 
 .video-kachel {
   --kipp: 0deg;
-  --hoch: 0rem;
+  --verzug: 0ms;
 
-  width: 28%;
-  transform: translateY(var(--hoch)) rotate(var(--kipp));
-  transition: width 600ms cubic-bezier(0.16, 1, 0.3, 1), transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  position: absolute;
+  transform: rotate(var(--kipp));
+  transition: left 800ms var(--gleiten) var(--verzug), top 800ms var(--gleiten) var(--verzug),
+    width 800ms var(--gleiten) var(--verzug), transform 400ms ease;
 }
 
-/* Feste "Zufalls"-Versätze, damit nichts auf einer Linie steht */
-.video-kachel:nth-child(1) { --kipp: -2.5deg; --hoch: 1.5rem; width: 31%; }
-.video-kachel:nth-child(2) { --kipp: 1.5deg; --hoch: -1rem; width: 26%; }
-.video-kachel:nth-child(3) { --kipp: -1deg; --hoch: 2.5rem; width: 29%; }
-.video-kachel:nth-child(4) { --kipp: 2deg; --hoch: -0.5rem; width: 33%; }
-.video-kachel:nth-child(5) { --kipp: -1.5deg; --hoch: 1rem; width: 27%; }
+/* Geschlossen: lose Collage in zwei versetzten Reihen, nichts auf einer Linie. --verzug: nicht alle starten gleichzeitig */
+.video-kachel:nth-child(1) { --kipp: -2.5deg; left: 1cqw; top: 1.5rem; width: 30cqw; }
+.video-kachel:nth-child(2) { --kipp: 1.5deg; --verzug: 50ms; left: 35.5cqw; top: 0; width: 27cqw; }
+.video-kachel:nth-child(3) { --kipp: -1deg; --verzug: 100ms; left: 67.5cqw; top: 3rem; width: 31cqw; }
+.video-kachel:nth-child(4) { --kipp: 2deg; --verzug: 30ms; left: 9cqw; top: calc(19cqw + 6rem); width: 33cqw; }
+.video-kachel:nth-child(5) { --kipp: -1.5deg; --verzug: 80ms; left: 50cqw; top: calc(21.5cqw + 5rem); width: 29cqw; }
 
+/* Offen: großes Video in der Mitte, die anderen schräg links und rechts davon, oben und unten versetzt */
 .video-feld:has(.is-open) {
-  column-gap: 1rem;
+  height: calc(33cqw + 8rem);
 }
 
-.video-feld:has(.is-open) .video-kachel {
-  width: 10%;
-}
-
-.video-feld .video-kachel.is-open {
-  width: 50%;
-  --kipp: 0deg;
-  --hoch: 0rem;
-}
+.video-kachel[data-platz="lo"] { left: 0.5cqw; top: 0; width: 17.5cqw; }
+.video-kachel[data-platz="lu"] { left: 2.5cqw; top: calc(14cqw + 4rem); width: 16cqw; }
+.video-kachel[data-platz="ro"] { left: 81.5cqw; top: calc(4cqw + 2rem); width: 17cqw; }
+.video-kachel[data-platz="ru"] { left: 82.5cqw; top: calc(19cqw + 6rem); width: 16.5cqw; }
+/* z-index über dem Hover (2): beim Tauschen gleitet das neue Video über das kleiner werdende, auch wenn die Maus auf dem alten liegt */
+.video-kachel[data-platz="mitte"] { --kipp: 0deg; --verzug: 0ms; z-index: 3; left: 21cqw; top: 3rem; width: 58cqw; }
 
 .video-kachel__knopf {
   display: block;
@@ -1205,14 +1206,29 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   box-shadow: 0 0.6rem 1.4rem rgba(23, 23, 20, 0.18);
   /* Neigung zum Cursor: --kx/--ky setzt motion.js */
   transform: perspective(800px) rotateX(var(--kx, 0deg)) rotateY(var(--ky, 0deg));
-  transition: transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 300ms ease;
+  transition: transform 400ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 400ms ease, opacity 400ms ease;
 }
 
+/* Hover: die Kachel richtet sich auf, kommt nach vorn und wird deutlich größer; die anderen treten etwas zurück */
 @media (hover: hover) {
-  .video-kachel__knopf:hover img {
-    transform: perspective(800px) rotateX(var(--kx, 0deg)) rotateY(var(--ky, 0deg)) scale(1.04);
-    box-shadow: 0 1.2rem 2.4rem rgba(23, 23, 20, 0.24);
+  .video-kachel:has(> .video-kachel__knopf:hover) {
+    --kipp: 0deg;
+    z-index: 2;
   }
+
+  .video-kachel__knopf:hover img {
+    transform: perspective(800px) rotateX(var(--kx, 0deg)) rotateY(var(--ky, 0deg)) scale(1.1);
+    box-shadow: 0 1.6rem 3rem rgba(23, 23, 20, 0.32);
+  }
+
+  .video-feld:has(.video-kachel__knopf:hover) .video-kachel__knopf:not(:hover) img {
+    opacity: 0.55;
+  }
+}
+
+/* Läuft ein Video (Kachel offen), treten die übrigen genauso zurück; nur die unterm Cursor wird wieder hell */
+.video-feld:has(.is-open) .video-kachel__knopf:not(:hover) img {
+  opacity: 0.55;
 }
 
 .video-kachel__knopf:focus-visible {
@@ -1225,20 +1241,25 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   margin-top: 0.6rem;
   font-family: var(--font-display);
   font-size: 0.95rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-weight: 700;
 }
 
 .video-feld:has(.is-open) .video-kachel__titel {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
 }
 
 .video-kachel.is-open .video-kachel__knopf {
   display: none;
 }
 
+/* Black Orpheus hat oben und links einen schwarzen Rand im Video: etwas größer, der Rand läuft oben links aus dem Bild */
+#session-player:has(> source[src*="black-orpheus"]) {
+  scale: 1.03;
+  transform-origin: 100% 100%;
+}
+
 /* Kein Play-Knopf auf dem Video: unsichtbare Fläche zum Starten, der Cursor zeigt den Knopf */
-#sound .video-wrapper .video-start-button {
+:is(#sound, .event-recap) .video-wrapper .video-start-button {
   inset: 0 0 3.25rem;
   width: auto;
   transform: none;
@@ -1246,46 +1267,126 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   opacity: 0;
 }
 
-#sound .video-wrapper .video-start-button:focus-visible {
+:is(#sound, .event-recap) .video-wrapper .video-start-button:focus-visible {
   opacity: 1;
   background: none;
   outline: 3px solid var(--color-orange);
   outline-offset: -3px;
 }
 
-/* Leiste: der Titel steht immer da; Steuerung und Fortschritt kommen beim Abspielen kurz dazu */
-#sound .video-wrapper:not(:fullscreen) .custom-video-controls {
+/* Leiste wie in Live: die ganze Fläche ist der Fortschritt und füllt sich orange, der Titel steht darauf.
+   Rechts die Lautstärke im selben Stil, daneben Vollbild. Play/Pause zeigt der Cursor, darum kein Knopf.
+   Nach ein paar Sekunden ohne Bewegung bleibt nur der Titel (is-hidden setzt common.js) */
+:is(#sound, .event-recap) .video-wrapper :is(.play-pause-btn, .time-display) {
+  display: none;
+}
+
+:is(#sound, .event-recap) .video-wrapper .custom-video-controls {
+  gap: 1px;
+  padding: 0;
+  background: #000;
+}
+
+:is(#sound, .event-recap) .video-wrapper:not(:fullscreen) .custom-video-controls {
   transform: none;
   visibility: visible;
   pointer-events: auto;
 }
 
-#sound .video-wrapper .custom-video-controls > :not(.video-titel) {
+:is(#sound, .event-recap) .video-wrapper .custom-video-controls > :not(.video-titel) {
   transition: opacity 350ms ease, visibility 0s;
 }
 
-#sound .video-wrapper:not(:fullscreen) :is(.custom-video-controls.is-hidden, :not(.has-started) > * > .custom-video-controls) > :not(.video-titel) {
+:is(#sound, .event-recap) .video-wrapper:not(:fullscreen) :is(.custom-video-controls.is-hidden, :not(.has-started) > * > .custom-video-controls) > :not(.video-titel) {
   opacity: 0;
   visibility: hidden;
   transition: opacity 350ms ease, visibility 0s 350ms;
 }
 
-.video-titel {
-  font-size: 0.95rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
+/* Vollbild: Leiste so flach wie im Fenster */
+:is(#sound, .event-recap) .video-wrapper:fullscreen :is(.video-controls-slot, .custom-video-controls) {
+  height: 3.25rem;
+  min-height: 0;
 }
 
-#sound .video-wrapper .fullscreen-progress {
+/* Blendet die Leiste aus (common.js: is-hidden), geht der Cursor mit, im Fenster wie im Vollbild.
+   Nur bei pausiertem Video (is-play) bleibt er, damit man sieht, wo man starten kann */
+html:has(.video-wrapper:hover .custom-video-controls.is-hidden) .custom-cursor:not(.is-play) {
+  opacity: 0;
+}
+
+.video-titel {
+  position: absolute;
+  top: 50%;
+  left: 1rem;
+  z-index: 3;
+  translate: 0 -50%;
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Fortschritt und Lautstärke: orange getönte Fläche, die Füllung wächst von links; das unsichtbare Range-Feld deckt alles ab */
+:is(#sound, .event-recap) .video-wrapper :is(.fullscreen-progress, .volume-container) {
+  position: relative;
   display: flex;
-  flex: 1;
+  align-self: stretch;
   align-items: center;
+  gap: 0;
+  margin: 0;
+  background: rgba(198, 83, 28, 0.18);
+}
+
+:is(#sound, .event-recap) .video-wrapper .fullscreen-progress {
+  flex: 1;
   min-width: 0;
 }
 
-#sound .video-wrapper:not(:fullscreen) .custom-video-controls .volume-container {
-  margin-left: 0;
+:is(#sound, .event-recap) .video-wrapper .volume-container {
+  flex: 0 0 7rem;
+}
+
+:is(#sound, .event-recap) .video-wrapper :is(.fullscreen-progress, .volume-container) .slider-wrapper {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+}
+
+:is(#sound, .event-recap) .video-wrapper :is(.fullscreen-progress, .volume-container) .slider-track-fill {
+  border-radius: 0;
+  background: var(--color-orange);
+}
+
+:is(#sound, .event-recap) .video-wrapper :is(.fullscreen-progress-slider, .volume-slider) {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  opacity: 0;
+}
+
+:is(#sound, .event-recap) .video-wrapper :is(.fullscreen-progress, .volume-container):has(input:focus-visible) {
+  outline: 2px solid var(--color-paper);
+  outline-offset: -2px;
+}
+
+/* Lautsprecher liegt über dem Regler: Klick darauf schaltet stumm, daneben stellt man die Lautstärke */
+:is(#sound, .event-recap) .video-wrapper .mute-btn {
+  position: relative;
+  z-index: 3;
+  width: 2.75rem;
+  height: 100%;
+}
+
+:is(#sound, .event-recap) .video-wrapper .fullscreen-btn {
+  align-self: stretch;
+  background: rgba(198, 83, 28, 0.18);
+  width: 3.25rem;
+  height: auto;
 }
 
 /* Instagram als Knopf unter den Kacheln, wie die Ticket-Knöpfe */
@@ -1294,15 +1395,32 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   margin: clamp(2rem, 4vw, 3rem) auto 0;
 }
 
+/* Handy: zwei versetzte Spalten; offen steht das Video über die ganze Breite, die anderen klein in einer Reihe darunter */
 @media (max-width: 800px) {
-  .video-kachel,
-  .video-kachel:nth-child(n) { width: 44%; }
-  .video-feld:has(.is-open) .video-kachel { width: 21%; }
-  .video-feld .video-kachel.is-open { width: 100%; order: -1; }
+  .video-feld { height: calc(87cqw + 11rem); }
+  .video-feld:has(.is-open) { height: calc(70cqw + 4.5rem); }
+
+  .video-kachel:nth-child(1) { left: 0; top: 0; width: 47cqw; }
+  .video-kachel:nth-child(2) { left: 53cqw; top: 7cqw; width: 47cqw; }
+  .video-kachel:nth-child(3) { left: 2cqw; top: calc(26.5cqw + 4rem); width: 45cqw; }
+  .video-kachel:nth-child(4) { left: 53cqw; top: calc(33cqw + 3rem); width: 46cqw; }
+  .video-kachel:nth-child(5) { left: 25cqw; top: calc(58cqw + 9rem); width: 50cqw; }
+
+  .video-kachel[data-platz] { top: calc(56.25cqw + 4.25rem); width: 23cqw; }
+  .video-kachel[data-platz="lo"] { left: 0; }
+  .video-kachel[data-platz="lu"] { left: 25.5cqw; }
+  .video-kachel[data-platz="ro"] { left: 51cqw; }
+  .video-kachel[data-platz="ru"] { left: 76.5cqw; }
+  .video-kachel[data-platz="mitte"] { left: 0; top: 0; width: 100cqw; }
+
   .video-feld:has(.is-open) .video-kachel__titel { display: none; }
+
+  /* Lautstärke regelt das Handy selbst: nur der Stumm-Knopf bleibt */
+  :is(#sound, .event-recap) .video-wrapper .volume-container { flex-basis: 2.75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .video-feld,
   .video-kachel { transition: none; }
 }
 
@@ -1322,22 +1440,22 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
 }
 
 /* Blöcke mit geteiltem Text (motion.js): der Block steht, die Wörter bewegen sich */
-.js body.vorschau [data-reveal]:has(> .hat-woerter, > .hat-lesewoerter) {
+.js body.vorschau [data-reveal]:has(> .hat-woerter, > .blendet-ein) {
   opacity: 1;
   scale: none;
   filter: none;
 }
 
 /* Texte animieren jedes Mal, wenn man in die Sektion scrollt (fade-sections setzt/entfernt is-current):
-   Headlines Wort für Wort aus der Unschärfe, danach leuchten die Einleitungstexte der Reihe nach auf.
+   Headlines Wort für Wort aus der Unschärfe, danach blenden die Einleitungstexte als Block ein.
    Beim Verlassen ohne Transition zurück, damit es beim nächsten Mal wieder von vorn läuft. */
 .hat-woerter .wort {
   opacity: 0;
   filter: blur(16px);
 }
 
-.hat-lesewoerter .wort {
-  opacity: 0.15;
+.blendet-ein {
+  opacity: 0;
 }
 
 .is-current .hat-woerter .wort {
@@ -1347,14 +1465,13 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   transition-delay: calc(var(--i) * 130ms + 350ms);
 }
 
-.is-current .hat-lesewoerter .wort {
+.is-current .blendet-ein {
   opacity: 1;
-  transition: opacity 500ms ease;
-  transition-delay: calc(var(--t) * 1100ms + 700ms);
+  transition: opacity 900ms ease-in 700ms;
 }
 
 /* Ohne fade-sections (kein is-current) einfach sichtbar */
-html:not(.fade-sections) :is(.hat-woerter, .hat-lesewoerter) .wort {
+html:not(.fade-sections) :is(.hat-woerter .wort, .blendet-ein) {
   opacity: 1;
   filter: none;
 }
@@ -1370,49 +1487,6 @@ body.vorschau .button-link {
 body.vorschau .button-link > * {
   translate: calc(var(--mx, 0px) * 0.6) calc(var(--my, 0px) * 0.6);
   transition: translate 350ms cubic-bezier(0.2, 0.8, 0.2, 1), color 180ms ease;
-}
-
-/* Pfeile und Icons zeigen beim Hover, was passiert */
-@keyframes pfeil-runter {
-  0%, 100% { transform: none; }
-  50% { transform: translateY(0.22em); }
-}
-
-@keyframes pfeil-raus {
-  0%, 100% { transform: none; }
-  50% { transform: translate(0.16em, -0.16em); }
-}
-
-@keyframes icon-klingeln {
-  0%, 100% { rotate: 0deg; }
-  15%, 45% { rotate: -14deg; }
-  30%, 60% { rotate: 12deg; }
-  75% { rotate: -4deg; }
-}
-
-@keyframes icon-fliegen {
-  0% { transform: none; opacity: 1; }
-  45% { transform: translate(0.9em, -0.9em) scale(0.6); opacity: 0; }
-  46% { transform: translate(-0.9em, 0.9em) scale(0.6); opacity: 0; }
-  100% { transform: none; opacity: 1; }
-}
-
-@media (hover: hover) {
-  .button-link[href="#sound"]:hover .button-link__arrow {
-    animation: pfeil-runter 900ms ease-in-out infinite;
-  }
-
-  .button-link[href="#kontakt"]:hover .button-link__arrow {
-    animation: pfeil-raus 900ms ease-in-out infinite;
-  }
-
-  .button-link:hover .button-link__icon {
-    animation: icon-klingeln 650ms ease-out;
-  }
-
-  .btn-booking-submit:hover .button-link__icon {
-    animation: icon-fliegen 700ms cubic-bezier(0.5, 0, 0.3, 1);
-  }
 }
 
 /* Cursor: ein System. Grundform ist der Punkt (common.js); wo etwas passiert, wird er zur orangen Blase mit Symbol:
@@ -1441,7 +1515,6 @@ body.vorschau .button-link > * {
 .custom-cursor:is(.is-play, .is-pause, .is-ziehen, .is-link) {
   width: 2.4rem;
   height: 2.4rem;
-  border: 0;
   border-radius: 50%;
   background: var(--color-orange);
 }
@@ -1459,6 +1532,7 @@ body.vorschau .button-link > * {
 .custom-cursor:is(.is-play, .is-pause) {
   width: 4.5rem;
   height: 4.5rem;
+  border: 0;
 }
 
 .custom-cursor:is(.is-play, .is-pause)::after {
@@ -1489,7 +1563,7 @@ body.vorschau .button-link > * {
 
 @media (hover: hover) {
   .video-kachel__knopf:hover .video-kachel__titel {
-    letter-spacing: 0.1em;
+    letter-spacing: 0.05em;
   }
 }
 
@@ -1509,6 +1583,18 @@ body.vorschau .button-link > * {
      Erste Animation = Intro wie oben, unverändert */
   .hero {
     view-timeline: --hero block;
+  }
+
+  /* Die Hero blendet erst spät aus: ab gut der Hälfte weggescrollt, bis dahin bleibt die harte Kante.
+     Darunter liegt schon das Grau der Sound-Section (fade-sections.js) */
+  @keyframes hero-aus {
+    to { opacity: 0; }
+  }
+
+  .hero {
+    animation: hero-aus linear both;
+    animation-timeline: --hero;
+    animation-range: exit 55% exit 85%;
   }
 
   .hero-media {
@@ -1532,7 +1618,7 @@ body.vorschau .button-link > * {
     animation-range: normal, exit;
   }
 
-  /* Video-Kacheln treiben unterschiedlich schnell; die offene mit dem Player steht still */
+  /* Video-Kacheln treiben beim Scrollen unterschiedlich schnell, auch die offene: Abschalten ließe sie springen */
   .video-kachel {
     --treiben: 1.5rem;
     animation: treiben linear both;
@@ -1541,10 +1627,6 @@ body.vorschau .button-link > * {
 
   .video-kachel:nth-child(2n) { --treiben: -1rem; }
   .video-kachel:nth-child(3n) { --treiben: 2.5rem; }
-
-  .video-kachel.is-open {
-    animation: none;
-  }
 
   /* Flyer-Fächer: liegt erst als Stapel und fächert sich beim Reinscrollen auf */
   @keyframes faecher-auf {
