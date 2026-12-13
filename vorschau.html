@@ -59,10 +59,11 @@
 
       if (VARIANTE !== "live") {
         // document.write, damit die Styles vor dem ersten Rendern da sind (kein Aufblitzen der Live-Optik)
-        document.write('<link rel="stylesheet" href="styles/vorschau.css?v=live9-20261209">'
+        document.write('<link rel="stylesheet" href="styles/vorschau.css?v=motion6-20261213">'
           + '<link rel="stylesheet" href="styles/fade-sections.css">'
           + '<script src="fade-sections.js"><\/script>'
           + '<script src="polaroid.js?v=5"><\/script>'
+          + '<script src="motion.js?v=3"><\/script>'
           // Handy: Schallplatte statt Leiste (Media Query in schallplatte.css)
           + '<link rel="stylesheet" href="styles/schallplatte.css?v=scharf-20261209"><script src="schallplatte.js?v=menu-20261209"><\/script>');
       }
@@ -157,7 +158,32 @@
           init_vorschau_header();
           // erst hier starten, damit in Live das versteckte Video nicht lädt
           document.querySelector(".hero-video").play();
+          init_hero_tiefe();
         }
+      }
+
+      // Tiefen-Parallax im Hero: Mausposition als --tiefe-x/y (-1 bis 1), weich nachgezogen. Nur Maus, nicht bei reduzierter Bewegung.
+      function init_hero_tiefe() {
+        const hero = document.querySelector(".hero");
+        if (!hero || !matchMedia("(hover: hover) and (pointer: fine)").matches
+          || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        let zielX = 0, zielY = 0, x = 0, y = 0, frame = 0;
+        function schritt() {
+          x += (zielX - x) * 0.08;
+          y += (zielY - y) * 0.08;
+          hero.style.setProperty("--tiefe-x", x.toFixed(4));
+          hero.style.setProperty("--tiefe-y", y.toFixed(4));
+          frame = Math.abs(zielX - x) + Math.abs(zielY - y) > 0.001 ? requestAnimationFrame(schritt) : 0;
+        }
+        function ziel(nx, ny) {
+          zielX = nx; zielY = ny;
+          if (!frame) frame = requestAnimationFrame(schritt);
+        }
+        hero.addEventListener("pointermove", function (event) {
+          const box = hero.getBoundingClientRect();
+          ziel((event.clientX - box.left) / box.width * 2 - 1, (event.clientY - box.top) / box.height * 2 - 1);
+        }, { passive: true });
+        hero.addEventListener("pointerleave", function () { ziel(0, 0); });
       }
 
       function init_vorschau_header() {
@@ -382,6 +408,39 @@
           </div>
 
           <div class="player-layout" data-reveal>
+            <!-- Vorschau: Thumbnails statt Liste; ein Klick holt den Player in die Kachel (video-feld in vorschau.css) -->
+            <ul class="video-feld nur-vorschau" aria-label="Live Sessions">
+              <li class="video-kachel">
+                <button class="video-kachel__knopf" type="button" data-kachel="0">
+                  <img src="media/image/thumb-sunny.webp" alt="" width="640" height="360" loading="lazy">
+                  <span class="video-kachel__titel">Sunny</span>
+                </button>
+              </li>
+              <li class="video-kachel">
+                <button class="video-kachel__knopf" type="button" data-kachel="1">
+                  <img src="media/image/thumb-black-orpheus.webp" alt="" width="640" height="360" loading="lazy">
+                  <span class="video-kachel__titel">Black Orpheus</span>
+                </button>
+              </li>
+              <li class="video-kachel">
+                <button class="video-kachel__knopf" type="button" data-kachel="2">
+                  <img src="media/image/thumb-get-out.webp" alt="" width="640" height="360" loading="lazy">
+                  <span class="video-kachel__titel">Get Out</span>
+                </button>
+              </li>
+              <li class="video-kachel">
+                <button class="video-kachel__knopf" type="button" data-kachel="3">
+                  <img src="media/image/thumb-sir-duke.webp" alt="" width="640" height="360" loading="lazy">
+                  <span class="video-kachel__titel">Sir Duke</span>
+                </button>
+              </li>
+              <li class="video-kachel">
+                <button class="video-kachel__knopf" type="button" data-kachel="4">
+                  <img src="media/image/thumb-army-of-me.webp" alt="" width="640" height="360" loading="lazy">
+                  <span class="video-kachel__titel">Army of Me</span>
+                </button>
+              </li>
+            </ul>
             <div class="sound-video-stack">
               <div class="video-frame">
                 <div class="video-wrapper">
@@ -403,6 +462,7 @@
                         <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
                       </svg>
                     </button>
+                    <span class="video-titel nur-vorschau" id="session-title">Sunny</span>
 
                     <div class="fullscreen-progress">
                       <span class="time-display current-time">00:00</span>
@@ -444,7 +504,7 @@
 
             </div>
 
-            <div class="player-panel">
+            <div class="player-panel nur-live">
             <div class="session-list" aria-label="Live Sessions auswählen">
               <div class="session-track">
 <div class="slider-track-fill progress-track-fill" style="width: 0%;" aria-hidden="true"></div>
@@ -496,23 +556,91 @@
             </div>
             </div>
           </div>
+
+          <div class="sound-instagram upcoming-tickets__buttons nur-vorschau" data-reveal>
+            <a class="button-link button-link--primary" href="https://www.instagram.com/triolemaitre" target="_blank" rel="noreferrer">
+              <span>Weitere Eindrücke auf Instagram</span>
+              <svg class="button-link__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.1"/><circle cx="17.4" cy="6.8" r="0.6"/></svg>
+            </a>
+          </div>
+          <script>
+            // Kachel öffnen: Player in die Kachel holen und abspielen; Cursor wird über Kacheln und pausiertem Video zum Play-, über laufendem zum Pause-Knopf
+            (function () {
+              if (VARIANTE === "live") return;
+              const player = document.getElementById("session-player");
+              const wrapper = player.closest(".video-wrapper");
+              document.querySelectorAll(".video-kachel__knopf").forEach(function (knopf) {
+                knopf.addEventListener("click", function () {
+                  document.querySelectorAll(".video-kachel").forEach(function (k) {
+                    k.classList.toggle("is-open", k === knopf.parentElement);
+                  });
+                  knopf.parentElement.appendChild(wrapper);
+                  select_media(Number(knopf.dataset.kachel), true);
+                });
+              });
+              let letztes = null;
+              function cursor_play(event) {
+                const cursor = document.querySelector(".custom-cursor");
+                letztes = event;
+                if (!cursor || !event || !(event.target instanceof Element)) return;
+                const ueberPlayer = Boolean(event.target.closest("#session-player, .video-start-button"));
+                // Rückblick-Video (Live-Events): Klick startet/pausiert es auch; über der nativen Steuerleiste unten bleibt der Punkt
+                const recap = event.target.closest(".event-recap__video");
+                const ueberRecap = Boolean(recap) && event.clientY < recap.getBoundingClientRect().bottom - 48;
+                cursor.classList.toggle("is-play", Boolean(event.target.closest(".video-kachel__knopf")) || (ueberPlayer && player.paused) || (ueberRecap && recap.paused));
+                cursor.classList.toggle("is-pause", (ueberPlayer && !player.paused) || (ueberRecap && !recap.paused));
+              }
+              document.addEventListener("pointermove", cursor_play, { passive: true });
+              // Rückblick-Video: Klick aufs Bild startet/pausiert wie oben (über der Steuerleiste unten macht die das selbst).
+              // preventDefault, damit Browser, die selbst umschalten, nicht doppelt schalten
+              document.addEventListener("click", function (event) {
+                const recap = event.target instanceof Element && event.target.closest(".event-recap__video");
+                if (!recap || event.clientY >= recap.getBoundingClientRect().bottom - 48) return;
+                event.preventDefault();
+                if (recap.paused) recap.play(); else recap.pause();
+              });
+              // Capture am Dokument: Medien-Events steigen nicht auf, und das Recap-Video steht beim Ausführen noch nicht im HTML
+              ["play", "pause"].forEach(function (typ) {
+                document.addEventListener(typ, function () { cursor_play(letztes); }, true);
+              });
+            })();
+          </script>
         </div>
       </section>
 
       <section class="events" id="events" data-nav-section aria-labelledby="events-title">
         <div class="section-inner">
-          <div class="events-heading" data-reveal>
-            <p class="eyebrow nur-live">Die Events</p>
-            <h2 id="events-title">Live-Events</h2>
+          <div class="events-heading">
+            <div data-reveal>
+              <p class="eyebrow nur-live">Die Events</p>
+              <h2 id="events-title">Live-Events</h2>
+            </div>
+            <div class="nur-vorschau" data-reveal>
+              <p>Ob Festival, Konzertsaal oder besonderer Abend: Wir bringen pulsierende Grooves, Rap und spontane Improvisation auf die Bühne – vom zarten Gesang bis zum Bounce des Beats, immer mit eigener Handschrift.</p>
+            </div>
           </div>
 
           <div class="events-list" data-reveal>
             <article class="upcoming-event" id="upcoming" aria-label="Live im Hofgut Rosenau">
-              <figure class="upcoming-flyer">
+              <figure class="upcoming-flyer nur-live">
                 <img src="media/image/flyer-rosenau-2026-11-04.webp" alt="Flyer: Trio Lemaître live im Hofgut Rosenau, Tübingen, Mittwoch 4.11.26, 19 Uhr" width="900" height="1600" loading="lazy">
               </figure>
 
-              <div class="upcoming-details">
+              <!-- Vorschau: Fächer aus aktuellem und vergangenen Flyern; data-event wählt, was rechts steht -->
+              <ul class="past-shelf nur-vorschau" aria-label="Konzerte">
+                <li class="past-show is-open">
+                  <button type="button" aria-expanded="true" data-event="upcoming">
+                    <img src="media/image/flyer-rosenau-2026-11-04.webp" alt="Flyer: Trio Lemaître live im Hofgut Rosenau, Tübingen, Mittwoch 4.11.26, 19 Uhr" width="900" height="1600" loading="lazy">
+                  </button>
+                </li>
+                <li class="past-show">
+                  <button type="button" aria-expanded="false" data-event="recap-piccolo">
+                    <img src="media/image/flyer-piccolo-2026-05-14.webp" alt="Flyer: Trio Lemaître, Blues Jazz Hip Hop im Piccolo Sole d'Oro, Tübingen, 14.05.26, 17:30" width="800" height="1600" loading="lazy">
+                  </button>
+                </li>
+              </ul>
+
+              <div class="upcoming-details" data-panel="upcoming">
                 <h3 class="blitz-badge nur-vorschau">
                   <svg class="blitz-badge__bolt" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M13.5 1 4 13.5h6.5L9 23l11-13.5h-6.8z"/></svg>
                   <span>Upcoming Event</span>
@@ -589,35 +717,36 @@
                 </div>
                 </div>
               </div>
+
+              <!-- Rückblick auf ein vergangenes Konzert. Platzhalter: Bilder/Video sind vorhandene Medien, bis echte vom Abend da sind -->
+              <div class="event-recap nur-vorschau" data-panel="recap-piccolo" inert>
+                <div class="upcoming-box">
+                  <h3 class="event-recap__titel">Rückblick<small>Piccolo Sole d'Oro, Tübingen · 14.05.26</small></h3>
+                  <video class="event-recap__video" controls preload="none" playsinline poster="media/image/thumb-black-orpheus.webp" aria-label="Recap-Video vom Abend im Piccolo Sole d'Oro">
+                    <source src="media/video/black-orpheus.mp4" type="video/mp4">
+                  </video>
+                  <ul class="event-recap__bilder">
+                    <li><img src="media/image/portrait-trio.webp" alt="" loading="lazy"></li>
+                    <li><img src="media/image/portrait-stairs.webp" alt="" loading="lazy"></li>
+                    <li><img src="media/image/band-forest.webp" alt="" loading="lazy"></li>
+                  </ul>
+                </div>
+              </div>
             </article>
           </div>
-
-          <!-- Archiv vergangener Konzerte: neuester Flyer zuerst; Breite ergibt sich aus dem Seitenverhältnis des Bildes -->
-          <div class="past-shows nur-vorschau" data-reveal>
-            <div class="past-shows__text">
-              <p>Auf Festivals bringen wir pulsierende Grooves, Rap und spontane Improvisation – ein Set mit Energie, Kontrast und klarer eigener Handschrift. Im Konzert sind wir nuanciert genug für den intimen Raum und druckvoll genug für den vollen Saal, vom zarten Gesang bis zum Bounce des Beats. Und für besondere Abende spielen wir einen urbanen Livesound: persönlich, musikalisch offen und weit entfernt von austauschbarer Hintergrundmusik.</p>
-            </div>
-            <ul class="past-shelf" aria-label="Vergangene Konzerte">
-              <li class="past-show is-open">
-                <button type="button" aria-expanded="true">
-                  <img src="media/image/flyer-rosenau-2026-11-04.webp" alt="Flyer: Trio Lemaître live im Hofgut Rosenau, Tübingen, 4.11.26" width="900" height="1600" loading="lazy">
-                </button>
-              </li>
-              <li class="past-show">
-                <button type="button" aria-expanded="false">
-                  <img src="media/image/flyer-piccolo-2026-05-14.webp" alt="Flyer: Trio Lemaître, Blues Jazz Hip Hop im Piccolo Sole d'Oro, Tübingen, 14.05.26, 17:30" width="800" height="1600" loading="lazy">
-                </button>
-              </li>
-            </ul>
-          </div>
           <script>
-            // Fächer: Hover (Desktop) oder Tippen/Tab (überall) holt einen Flyer nach vorn
+            // Fächer: Hover (Desktop) oder Tippen/Tab (überall) holt einen Flyer nach vorn und zeigt rechts sein Event
             document.querySelectorAll(".past-show button").forEach(function (button) {
               function open() {
                 document.querySelectorAll(".past-show").forEach(function (show) {
                   const isThis = show === button.parentElement;
                   show.classList.toggle("is-open", isThis);
                   show.firstElementChild.setAttribute("aria-expanded", isThis);
+                });
+                document.querySelectorAll("#upcoming [data-panel]").forEach(function (panel) {
+                  const aus = panel.dataset.panel !== button.dataset.event;
+                  panel.inert = aus;
+                  if (aus) panel.querySelectorAll("video").forEach(function (v) { v.pause(); });
                 });
               }
               button.addEventListener("click", open);

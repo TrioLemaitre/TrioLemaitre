@@ -42,18 +42,108 @@ html.fade-sections #content > section.hero[id]:not(.is-current) {
   opacity: 1;
 }
 
-/* Ohne Tönung und Linie unten */
+/* Ohne Linie unten */
 .hero {
   border-bottom: 0;
-}
-
-.hero::after {
-  content: none;
 }
 
 .hero-portrait.has-spotlight {
   mask-image: none;
   -webkit-mask-image: none;
+}
+
+/* Hero-Blur als Schicht über dem Video (backdrop-filter), damit die Fokus-Linse ein scharfes Loch hineinschneiden kann.
+   Liegt über dem Video, unter Porträt/Wortmarke (z-index 1/2). */
+.hero::after {
+  content: "";
+  z-index: 0;
+  background: none;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* Handy: kein Video im Hero (home.css), also auch keine Blur-Schicht */
+@media (max-width: 800px) {
+  .hero::after {
+    content: none;
+  }
+}
+
+/* Fokus-Linse: rund um den Cursor ist das Video scharf. --spotlight-x/y setzt common.js (init_hero_spotlight). */
+@media (hover: hover) and (pointer: fine) {
+  .hero::after {
+    --linse: clamp(9rem, 16vw, 16rem);
+    mask: radial-gradient(circle var(--linse) at var(--spotlight-x) var(--spotlight-y), transparent 35%, black 100%);
+    -webkit-mask: radial-gradient(circle var(--linse) at var(--spotlight-x) var(--spotlight-y), transparent 35%, black 100%);
+  }
+}
+
+/* Tiefen-Parallax: --tiefe-x/y (-1 bis 1) setzt init_hero_tiefe in vorschau.html. Über transform,
+   weil translate/scale den Intro-Animationen gehören. scale am Video/Foto verdeckt die Ränder beim Verschieben. */
+.hero-media {
+  scale: 1.08;
+  transform: translate(calc(var(--tiefe-x, 0) * -1.2%), calc(var(--tiefe-y, 0) * -1.2%));
+  animation: hero-fokus 1800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-portrait-image {
+  scale: 1.05;
+  transform: translate(calc(var(--tiefe-x, 0) * 1.5%), calc(var(--tiefe-y, 0) * 1.5%));
+  animation: hero-zoom 1600ms cubic-bezier(0.22, 1, 0.36, 1) 250ms both;
+}
+
+.hero-title {
+  transform: translate(calc(var(--tiefe-x, 0) * 1.4rem), calc(var(--tiefe-y, 0) * 0.9rem));
+  animation: hero-auftauchen 1200ms cubic-bezier(0.22, 1, 0.36, 1) 900ms both;
+}
+
+/* Hero-Intro beim Laden: "Schärfe ziehen" wie bei der Kamera, das Porträt öffnet sich wie eine Blende,
+   Wortmarke und danach Buttons + Text (gleichzeitig) kommen aus der Unschärfe, ohne Bewegung. */
+.hero-portrait {
+  animation: hero-blende 1300ms cubic-bezier(0.76, 0, 0.24, 1) 250ms both;
+}
+
+.hero-actions > *,
+.hero-intro {
+  animation: hero-einblenden 1000ms cubic-bezier(0.22, 1, 0.36, 1) 2300ms both;
+}
+
+@keyframes hero-fokus {
+  from { filter: blur(28px) brightness(0.5); scale: 1.3; }
+}
+
+@keyframes hero-blende {
+  from { clip-path: circle(0% at 50% 50%); }
+  to { clip-path: circle(75% at 50% 50%); }
+}
+
+@keyframes hero-zoom {
+  from { scale: 1.3; }
+}
+
+@keyframes hero-auftauchen {
+  from { opacity: 0; filter: blur(18px); scale: 1.06; }
+}
+
+@keyframes hero-einblenden {
+  from { opacity: 0; filter: blur(10px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-media,
+  .hero-portrait,
+  .hero-portrait-image,
+  .hero-title,
+  .hero-actions > *,
+  .hero-intro {
+    animation: none;
+  }
+
+  .hero-media,
+  .hero-portrait-image,
+  .hero-title {
+    transform: none;
+  }
 }
 
 /* Überschriften einheitlich in Gespenst, auch die Akzentwörter (Farbe bleibt) */
@@ -604,14 +694,29 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   align-self: start;
 }
 
-/* Vergangene Konzerte: volle Flyer überlappen sich wie ein ausgelegter Fächer, der aktive kommt nach vorn */
-.past-shows {
-  --shelf-h: clamp(20rem, 44vw, 32rem);
-
-  margin-top: var(--section-space);
+/* Events-Kopf wie Sound und Trio: links Headline, rechts kurzer Absatz */
+.events-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+  gap: clamp(3rem, 7vw, 8rem);
+  align-items: end;
 }
 
+.events-heading p {
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 800px) {
+  .events-heading {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Konzerte: volle Flyer überlappen sich wie ein ausgelegter Fächer, der aktive kommt nach vorn */
 .past-shelf {
+  --shelf-h: clamp(20rem, 44vw, 32rem);
+
   display: flex;
   justify-content: safe center; /* safe: bei vielen Flyern bleibt der Anfang scrollbar */
   align-items: center;
@@ -680,27 +785,75 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   filter: none;
 }
 
-/* Text über die Art Auftritte, neben dem Fächer (mobil darüber) */
-@media (min-width: 900px) {
-  .past-shows {
-    display: grid;
-    grid-template-columns: minmax(0, 34rem) auto;
-    justify-content: center;
-    gap: clamp(2rem, 5vw, 5rem);
-    align-items: center;
-  }
-}
-
-/* Upcoming Event: Flyer + Kasten als Paar mittig statt links mit Leerraum rechts */
+/* Upcoming Event: Fächer + Kasten als Paar mittig; Upcoming-Infos und Rückblicke teilen sich die rechte Zelle */
 @media (min-width: 801px) {
   .upcoming-event {
-    grid-template-columns: minmax(15rem, 26rem) auto;
+    grid-template-columns: auto minmax(0, 30rem);
     justify-content: center;
+  }
+
+  .upcoming-event [data-panel] {
+    grid-area: 1 / 2;
   }
 }
 
-.past-shows__text {
-  max-width: 34rem;
+/* Alle Kästen liegen übereinander in einer Zelle: die höchste bestimmt die Höhe, beim Wechsel springt nichts */
+@media (max-width: 800px) {
+  .upcoming-event [data-panel] {
+    grid-area: 2 / 1;
+  }
+}
+
+.upcoming-event [data-panel] {
+  transition: opacity 250ms ease, visibility 250ms;
+}
+
+.upcoming-event [data-panel][inert] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.event-recap__titel {
+  margin-bottom: 1.25rem;
+  font-size: clamp(1.15rem, 0.9rem + 1vw, 1.8rem);
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.event-recap__titel small {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.event-recap__video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 2px solid var(--color-ink);
+  background: var(--color-ink);
+}
+
+.event-recap__bilder {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-recap__bilder img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 2px solid var(--color-ink);
 }
 
 
@@ -975,8 +1128,464 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
     max-width: calc(100% - 2.5rem);
   }
 
-  .past-shows__text {
+  .event-recap .upcoming-box {
     margin-inline: auto;
-    padding-inline: 1.25rem;
+  }
+}
+
+/* Sound: lose gestreute Video-Kacheln statt Liste. Die offene Kachel wird groß, die anderen rücken klein zur Seite */
+.sound .player-layout {
+  display: block;
+}
+
+.sound .sound-video-stack {
+  display: none;
+}
+
+.video-feld {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(1rem, 2.5vw, 2rem);
+  margin: 0;
+  padding: 1rem 0;
+  list-style: none;
+}
+
+.video-kachel {
+  --kipp: 0deg;
+  --hoch: 0rem;
+
+  width: 28%;
+  transform: translateY(var(--hoch)) rotate(var(--kipp));
+  transition: width 600ms cubic-bezier(0.16, 1, 0.3, 1), transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Feste "Zufalls"-Versätze, damit nichts auf einer Linie steht */
+.video-kachel:nth-child(1) { --kipp: -2.5deg; --hoch: 1.5rem; width: 31%; }
+.video-kachel:nth-child(2) { --kipp: 1.5deg; --hoch: -1rem; width: 26%; }
+.video-kachel:nth-child(3) { --kipp: -1deg; --hoch: 2.5rem; width: 29%; }
+.video-kachel:nth-child(4) { --kipp: 2deg; --hoch: -0.5rem; width: 33%; }
+.video-kachel:nth-child(5) { --kipp: -1.5deg; --hoch: 1rem; width: 27%; }
+
+.video-feld:has(.is-open) {
+  column-gap: 1rem;
+}
+
+.video-feld:has(.is-open) .video-kachel {
+  width: 10%;
+}
+
+.video-feld .video-kachel.is-open {
+  width: 50%;
+  --kipp: 0deg;
+  --hoch: 0rem;
+}
+
+.video-kachel__knopf {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.video-kachel__knopf img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 1px solid var(--color-ink);
+  box-shadow: 0 0.6rem 1.4rem rgba(23, 23, 20, 0.18);
+  /* Neigung zum Cursor: --kx/--ky setzt motion.js */
+  transform: perspective(800px) rotateX(var(--kx, 0deg)) rotateY(var(--ky, 0deg));
+  transition: transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 300ms ease;
+}
+
+@media (hover: hover) {
+  .video-kachel__knopf:hover img {
+    transform: perspective(800px) rotateX(var(--kx, 0deg)) rotateY(var(--ky, 0deg)) scale(1.04);
+    box-shadow: 0 1.2rem 2.4rem rgba(23, 23, 20, 0.24);
+  }
+}
+
+.video-kachel__knopf:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 4px;
+}
+
+.video-kachel__titel {
+  display: block;
+  margin-top: 0.6rem;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.video-feld:has(.is-open) .video-kachel__titel {
+  font-size: 0.75rem;
+}
+
+.video-kachel.is-open .video-kachel__knopf {
+  display: none;
+}
+
+/* Kein Play-Knopf auf dem Video: unsichtbare Fläche zum Starten, der Cursor zeigt den Knopf */
+#sound .video-wrapper .video-start-button {
+  inset: 0 0 3.25rem;
+  width: auto;
+  transform: none;
+  border-radius: 0;
+  opacity: 0;
+}
+
+#sound .video-wrapper .video-start-button:focus-visible {
+  opacity: 1;
+  background: none;
+  outline: 3px solid var(--color-orange);
+  outline-offset: -3px;
+}
+
+/* Leiste: der Titel steht immer da; Steuerung und Fortschritt kommen beim Abspielen kurz dazu */
+#sound .video-wrapper:not(:fullscreen) .custom-video-controls {
+  transform: none;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+#sound .video-wrapper .custom-video-controls > :not(.video-titel) {
+  transition: opacity 350ms ease, visibility 0s;
+}
+
+#sound .video-wrapper:not(:fullscreen) :is(.custom-video-controls.is-hidden, :not(.has-started) > * > .custom-video-controls) > :not(.video-titel) {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 350ms ease, visibility 0s 350ms;
+}
+
+.video-titel {
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+#sound .video-wrapper .fullscreen-progress {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+}
+
+#sound .video-wrapper:not(:fullscreen) .custom-video-controls .volume-container {
+  margin-left: 0;
+}
+
+/* Instagram als Knopf unter den Kacheln, wie die Ticket-Knöpfe */
+.sound-instagram {
+  width: fit-content;
+  margin: clamp(2rem, 4vw, 3rem) auto 0;
+}
+
+@media (max-width: 800px) {
+  .video-kachel,
+  .video-kachel:nth-child(n) { width: 44%; }
+  .video-feld:has(.is-open) .video-kachel { width: 21%; }
+  .video-feld .video-kachel.is-open { width: 100%; order: -1; }
+  .video-feld:has(.is-open) .video-kachel__titel { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .video-kachel { transition: none; }
+}
+
+/* ===== Bewegung: Micro-Interactions der Vorschau (JS-Teil in motion.js) ===== */
+
+/* Blöcke kommen aus der Unschärfe statt von unten. Polaroids behalten ihr eigenes Einblenden (transform/scale gehören dort polaroid.js) */
+.js body.vorschau [data-reveal]:not(.member-card) {
+  transform: none;
+  scale: 0.97;
+  filter: blur(12px);
+  transition: opacity 900ms cubic-bezier(0.22, 1, 0.36, 1), scale 1100ms cubic-bezier(0.22, 1, 0.36, 1), filter 900ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.js body.vorschau [data-reveal]:not(.member-card).is-visible {
+  scale: none;
+  filter: none;
+}
+
+/* Blöcke mit geteiltem Text (motion.js): der Block steht, die Wörter bewegen sich */
+.js body.vorschau [data-reveal]:has(> .hat-woerter, > .hat-lesewoerter) {
+  opacity: 1;
+  scale: none;
+  filter: none;
+}
+
+/* Texte animieren jedes Mal, wenn man in die Sektion scrollt (fade-sections setzt/entfernt is-current):
+   Headlines Wort für Wort aus der Unschärfe, danach leuchten die Einleitungstexte der Reihe nach auf.
+   Beim Verlassen ohne Transition zurück, damit es beim nächsten Mal wieder von vorn läuft. */
+.hat-woerter .wort {
+  opacity: 0;
+  filter: blur(16px);
+}
+
+.hat-lesewoerter .wort {
+  opacity: 0.15;
+}
+
+.is-current .hat-woerter .wort {
+  opacity: 1;
+  filter: none;
+  transition: opacity 800ms ease, filter 1100ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--i) * 130ms + 350ms);
+}
+
+.is-current .hat-lesewoerter .wort {
+  opacity: 1;
+  transition: opacity 500ms ease;
+  transition-delay: calc(var(--t) * 1100ms + 700ms);
+}
+
+/* Ohne fade-sections (kein is-current) einfach sichtbar */
+html:not(.fade-sections) :is(.hat-woerter, .hat-lesewoerter) .wort {
+  opacity: 1;
+  filter: none;
+}
+
+/* Magnet: Knopf rückt zum Cursor, der Inhalt etwas weiter (--mx/--my aus motion.js).
+   Volle Transition-Liste, weil sie die aus general.css und den Rahmen-Regeln ersetzt */
+body.vorschau .button-link {
+  translate: var(--mx, 0px) var(--my, 0px);
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease,
+    --frame-bg 180ms ease, translate 350ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+body.vorschau .button-link > * {
+  translate: calc(var(--mx, 0px) * 0.6) calc(var(--my, 0px) * 0.6);
+  transition: translate 350ms cubic-bezier(0.2, 0.8, 0.2, 1), color 180ms ease;
+}
+
+/* Pfeile und Icons zeigen beim Hover, was passiert */
+@keyframes pfeil-runter {
+  0%, 100% { transform: none; }
+  50% { transform: translateY(0.22em); }
+}
+
+@keyframes pfeil-raus {
+  0%, 100% { transform: none; }
+  50% { transform: translate(0.16em, -0.16em); }
+}
+
+@keyframes icon-klingeln {
+  0%, 100% { rotate: 0deg; }
+  15%, 45% { rotate: -14deg; }
+  30%, 60% { rotate: 12deg; }
+  75% { rotate: -4deg; }
+}
+
+@keyframes icon-fliegen {
+  0% { transform: none; opacity: 1; }
+  45% { transform: translate(0.9em, -0.9em) scale(0.6); opacity: 0; }
+  46% { transform: translate(-0.9em, 0.9em) scale(0.6); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+
+@media (hover: hover) {
+  .button-link[href="#sound"]:hover .button-link__arrow {
+    animation: pfeil-runter 900ms ease-in-out infinite;
+  }
+
+  .button-link[href="#kontakt"]:hover .button-link__arrow {
+    animation: pfeil-raus 900ms ease-in-out infinite;
+  }
+
+  .button-link:hover .button-link__icon {
+    animation: icon-klingeln 650ms ease-out;
+  }
+
+  .btn-booking-submit:hover .button-link__icon {
+    animation: icon-fliegen 700ms cubic-bezier(0.5, 0, 0.3, 1);
+  }
+}
+
+/* Cursor: ein System. Grundform ist der Punkt (common.js); wo etwas passiert, wird er zur orangen Blase mit Symbol:
+   Play/Pause über Videos, Verschieben über Polaroids, Pfeil über Links und Knöpfen. Über Text und Feldern ein Strich.
+   Zentriert per translate, damit Dehnen/Drehen (motion.js) um die Mitte passiert. */
+.custom-cursor {
+  transform: none;
+  translate: -50% -50%;
+  rotate: var(--richtung, 0deg);
+  scale: calc(var(--druck, 1) * var(--sx, 1)) calc(var(--druck, 1) * var(--sy, 1));
+}
+
+/* Als Strich (Text, Felder): nicht dehnen und drehen, nur beim Klicken drücken. Eine Blase hat Vorrang
+   (common.js setzt is-text z. B. auch über dem Video in der Kachel), sonst passte die Rückrechnung am Symbol nicht */
+.custom-cursor:is(.is-text, .is-feld):not(.is-play, .is-pause, .is-ziehen, .is-link) {
+  rotate: none;
+  scale: var(--druck, 1);
+}
+
+.custom-cursor.is-feld {
+  width: 0.5rem;
+  height: 1.65rem;
+  border-radius: 0.1rem;
+}
+
+.custom-cursor:is(.is-play, .is-pause, .is-ziehen, .is-link) {
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-orange);
+}
+
+/* Symbol auf eigener Ebene, die Dehnen und Drehen der Blase genau zurücknimmt: die Blase verformt sich, das Symbol bleibt ruhig */
+.custom-cursor:is(.is-play, .is-pause, .is-ziehen, .is-link)::after {
+  position: absolute;
+  inset: 0;
+  background: var(--symbol) center / 55% no-repeat;
+  transform: scale(calc(1 / var(--sx, 1)), calc(1 / var(--sy, 1))) rotate(calc(-1 * var(--richtung, 0deg)));
+  content: "";
+}
+
+/* Über Videos groß: dort verdeckt die Blase nichts, was man lesen muss */
+.custom-cursor:is(.is-play, .is-pause) {
+  width: 4.5rem;
+  height: 4.5rem;
+}
+
+.custom-cursor:is(.is-play, .is-pause)::after {
+  background-size: 45%;
+}
+
+.custom-cursor.is-play {
+  --symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E");
+}
+
+.custom-cursor.is-pause {
+  --symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.5 5h4v14h-4zM13.5 5h4v14h-4z'/%3E%3C/svg%3E");
+}
+
+.custom-cursor.is-ziehen {
+  --symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l3.5 3.5H13V11h5.5V8.5L22 12l-3.5 3.5V13H13v5.5h2.5L12 22l-3.5-3.5H11V13H5.5v2.5L2 12l3.5-3.5V11H11V5.5H8.5z'/%3E%3C/svg%3E");
+}
+
+/* Links und Knöpfe: Pfeil wie in den Knöpfen der Seite */
+.custom-cursor.is-link {
+  --symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 17 17 7M9 7h8v8' fill='none' stroke='%23000' stroke-width='2.4'/%3E%3C/svg%3E");
+}
+
+/* Video-Kacheln: Titel atmet beim Hover etwas auf */
+.video-kachel__titel {
+  transition: letter-spacing 300ms ease;
+}
+
+@media (hover: hover) {
+  .video-kachel__knopf:hover .video-kachel__titel {
+    letter-spacing: 0.1em;
+  }
+}
+
+/* Scrollen (nur wo scroll-getriebene Animationen gehen). Benannte Timelines, weil overflow: hidden (Hero, Booking-Bild)
+   bzw. overflow-x (Flyer-Fächer) selbst Scroll-Container sind und view() sonst an denen hinge. */
+@supports (animation-timeline: view()) {
+  @keyframes treiben {
+    from { translate: 0 var(--treiben); }
+    to { translate: 0 calc(var(--treiben) * -1); }
+  }
+
+  @keyframes weg {
+    to { translate: 0 var(--weg); }
+  }
+
+  /* Hero beim Rausscrollen in Tiefe: Video bleibt am meisten zurück, Porträt etwas, die Wortmarke eilt voraus.
+     Erste Animation = Intro wie oben, unverändert */
+  .hero {
+    view-timeline: --hero block;
+  }
+
+  .hero-media {
+    --weg: 35vh;
+    animation: hero-fokus 1800ms cubic-bezier(0.22, 1, 0.36, 1) both, weg linear both;
+    animation-timeline: auto, --hero;
+    animation-range: normal, exit;
+  }
+
+  .hero-portrait {
+    --weg: 15vh;
+    animation: hero-blende 1300ms cubic-bezier(0.76, 0, 0.24, 1) 250ms both, weg linear both;
+    animation-timeline: auto, --hero;
+    animation-range: normal, exit;
+  }
+
+  .hero-title {
+    --weg: -20vh;
+    animation: hero-auftauchen 1200ms cubic-bezier(0.22, 1, 0.36, 1) 900ms both, weg linear both;
+    animation-timeline: auto, --hero;
+    animation-range: normal, exit;
+  }
+
+  /* Video-Kacheln treiben unterschiedlich schnell; die offene mit dem Player steht still */
+  .video-kachel {
+    --treiben: 1.5rem;
+    animation: treiben linear both;
+    animation-timeline: view();
+  }
+
+  .video-kachel:nth-child(2n) { --treiben: -1rem; }
+  .video-kachel:nth-child(3n) { --treiben: 2.5rem; }
+
+  .video-kachel.is-open {
+    animation: none;
+  }
+
+  /* Flyer-Fächer: liegt erst als Stapel und fächert sich beim Reinscrollen auf */
+  @keyframes faecher-auf {
+    from { translate: -55% 0.5rem; rotate: -7deg; }
+  }
+
+  .past-shelf {
+    view-timeline: --faecher block;
+  }
+
+  .past-show + .past-show {
+    animation: faecher-auf linear both;
+    animation-timeline: --faecher;
+    animation-range: entry 25% cover 45%;
+  }
+
+  /* Booking-Bild gleitet im Rahmen */
+  .booking-image {
+    view-timeline: --buchbild block;
+  }
+
+  .booking-image img {
+    --treiben: -4%;
+    scale: 1.1;
+    animation: treiben linear both;
+    animation-timeline: --buchbild;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js body.vorschau [data-reveal]:not(.member-card) {
+    transition: none;
+  }
+
+  .hero-media,
+  .hero-portrait,
+  .hero-title,
+  .video-kachel,
+  .past-show,
+  .booking-image img,
+  .button-link:hover :is(.button-link__arrow, .button-link__icon) {
+    animation: none !important;
   }
 }
