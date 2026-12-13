@@ -1194,6 +1194,9 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   font: inherit;
   text-align: left;
   cursor: pointer;
+  /* Bild und Titel liegen auf einer Ebene: Neigung zum Cursor (--kx/--ky aus motion.js) gilt für beide */
+  transform: perspective(800px) rotateX(var(--kx, 0deg)) rotateY(var(--ky, 0deg));
+  transition: transform 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .video-kachel__knopf img {
@@ -1204,9 +1207,7 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   object-fit: cover;
   border: 1px solid var(--color-ink);
   box-shadow: 0 0.6rem 1.4rem rgba(23, 23, 20, 0.18);
-  /* Neigung zum Cursor: --kx/--ky setzt motion.js */
-  transform: perspective(800px) rotateX(var(--kx, 0deg)) rotateY(var(--ky, 0deg));
-  transition: transform 400ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 400ms ease, opacity 400ms ease;
+  transition: box-shadow 400ms ease, opacity 400ms ease;
 }
 
 /* Hover: die Kachel richtet sich auf, kommt nach vorn und wird deutlich größer; die anderen treten etwas zurück */
@@ -1216,8 +1217,11 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
     z-index: 2;
   }
 
-  .video-kachel__knopf:hover img {
+  .video-kachel__knopf:hover {
     transform: perspective(800px) rotateX(var(--kx, 0deg)) rotateY(var(--ky, 0deg)) scale(1.1);
+  }
+
+  .video-kachel__knopf:hover img {
     box-shadow: 0 1.6rem 3rem rgba(23, 23, 20, 0.32);
   }
 
@@ -1343,8 +1347,29 @@ html:has(.video-wrapper:hover .custom-video-controls.is-hidden) .custom-cursor:n
   min-width: 0;
 }
 
-:is(#sound, .event-recap) .video-wrapper .volume-container {
-  flex: 0 0 7rem;
+/* Lautstärke: zu nur der Lautsprecher; Hover/Klick klappt den Regler auf (is-open, motion.js), nach kurzer Ruhe wieder zu */
+/* Zu so quadratisch wie der Vollbild-Knopf. Selektor mit .custom-video-controls, sonst gewinnt die Ein-/Ausblend-Transition der Leiste und die Breite springt */
+:is(#sound, .event-recap) .video-wrapper .custom-video-controls > .volume-container {
+  flex: 0 0 3.25rem;
+  transition: flex-basis 500ms cubic-bezier(0.22, 1, 0.36, 1), background-color 400ms ease, opacity 350ms ease, visibility 0s;
+}
+
+:is(#sound, .event-recap) .video-wrapper .custom-video-controls > .volume-container.is-open {
+  background-color: rgba(198, 83, 28, 0.3);
+}
+
+:is(#sound, .event-recap) .video-wrapper .volume-container:not(.is-open) .volume-slider-wrapper {
+  opacity: 0;
+  pointer-events: none;
+}
+
+:is(#sound, .event-recap) .video-wrapper .volume-slider-wrapper {
+  transition: opacity 400ms ease 100ms;
+}
+
+/* Am Handy regelt das Gerät die Lautstärke: dort bleibt nur der Stumm-Knopf */
+@media (min-width: 801px) {
+  :is(#sound, .event-recap) .video-wrapper .custom-video-controls > .volume-container.is-open { flex-basis: 7rem; }
 }
 
 :is(#sound, .event-recap) .video-wrapper :is(.fullscreen-progress, .volume-container) .slider-wrapper {
@@ -1378,7 +1403,7 @@ html:has(.video-wrapper:hover .custom-video-controls.is-hidden) .custom-cursor:n
 :is(#sound, .event-recap) .video-wrapper .mute-btn {
   position: relative;
   z-index: 3;
-  width: 2.75rem;
+  width: 3.25rem;
   height: 100%;
 }
 
@@ -1414,9 +1439,6 @@ html:has(.video-wrapper:hover .custom-video-controls.is-hidden) .custom-cursor:n
   .video-kachel[data-platz="mitte"] { left: 0; top: 0; width: 100cqw; }
 
   .video-feld:has(.is-open) .video-kachel__titel { display: none; }
-
-  /* Lautstärke regelt das Handy selbst: nur der Stumm-Knopf bleibt */
-  :is(#sound, .event-recap) .video-wrapper .volume-container { flex-basis: 2.75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1448,14 +1470,22 @@ html:has(.video-wrapper:hover .custom-video-controls.is-hidden) .custom-cursor:n
 
 /* Texte animieren jedes Mal, wenn man in die Sektion scrollt (fade-sections setzt/entfernt is-current):
    Headlines Wort für Wort aus der Unschärfe, danach blenden die Einleitungstexte als Block ein.
-   Beim Verlassen ohne Transition zurück, damit es beim nächsten Mal wieder von vorn läuft. */
+   Beim Verlassen läuft das rückwärts: erst der Text, dann die Wörter vom letzten zum ersten. */
 .hat-woerter .wort {
   opacity: 0;
   filter: blur(16px);
+  transition: opacity 450ms ease, filter 500ms ease;
+  transition-delay: calc((1 - var(--t)) * 300ms + 150ms);
 }
 
 .blendet-ein {
   opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+/* Die Sektion selbst blendet erst aus, wenn die Rückwärts-Animationen gelaufen sind */
+html.fade-sections.is-ready body.vorschau #content > section:not(.hero, .is-current) > * {
+  transition: opacity 500ms ease 800ms;
 }
 
 .is-current .hat-woerter .wort {
@@ -1475,6 +1505,50 @@ html:not(.fade-sections) :is(.hat-woerter .wort, .blendet-ein) {
   opacity: 1;
   filter: none;
 }
+
+/* Video-Kacheln: kommen die Texte der Sektion (is-current), liegen sie kurz unscharf als Stapel in der Mitte
+   und werfen sich dann gemeinsam zur Collage auf. Zeitbasiert, läuft bei jedem Reinscrollen neu.
+   --vx/--vy = Weg von der eigenen Stelle zur Stapelmitte (passend zu den Positionen oben) */
+@keyframes kacheln-auf {
+  0% { translate: var(--vx) var(--vy); rotate: var(--dreh); scale: 0.8; filter: blur(14px); opacity: 0; animation-timing-function: ease-out; }
+  30% { animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1); translate: var(--vx) var(--vy); rotate: var(--dreh); scale: 0.85; filter: blur(6px); opacity: 1; }
+  100% { translate: 0 0; rotate: 0deg; scale: 1; filter: blur(0); opacity: 1; }
+}
+
+/* Rückwärts als eigene Keyframes: derselbe Name mit reverse würde nicht neu starten */
+@keyframes kacheln-zu {
+  0% { translate: 0 0; rotate: 0deg; scale: 1; filter: blur(0); opacity: 1; animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1); }
+  70% { translate: var(--vx) var(--vy); rotate: var(--dreh); scale: 0.85; filter: blur(6px); opacity: 1; animation-timing-function: ease-in; }
+  100% { translate: var(--vx) var(--vy); rotate: var(--dreh); scale: 0.8; filter: blur(14px); opacity: 0; }
+}
+
+html.fade-sections .video-kachel__knopf {
+  animation: kacheln-zu 1000ms linear both;
+}
+
+html.fade-sections .is-current .video-kachel__knopf {
+  animation: kacheln-auf 1800ms linear 500ms both;
+}
+
+/* Läuft ein Video, kein Einflug mehr: beim Liedwechsel kommt der alte Knopf aus display:none zurück und würde kacheln-auf neu starten */
+html.fade-sections .is-current .video-feld:has(.is-open) .video-kachel__knopf {
+  animation: none;
+}
+
+.video-kachel:nth-child(1) .video-kachel__knopf { --vx: 34cqw; --vy: calc(8cqw + 1.5rem); --dreh: 7deg; }
+.video-kachel:nth-child(2) .video-kachel__knopf { --vx: 1cqw; --vy: calc(9cqw + 3rem); --dreh: -5deg; }
+.video-kachel:nth-child(3) .video-kachel__knopf { --vx: -33cqw; --vy: 8cqw; --dreh: 9deg; }
+.video-kachel:nth-child(4) .video-kachel__knopf { --vx: 24.5cqw; --vy: calc(-12cqw - 3rem); --dreh: -8deg; }
+.video-kachel:nth-child(5) .video-kachel__knopf { --vx: -14.5cqw; --vy: calc(-13cqw - 2rem); --dreh: 4deg; }
+
+@media (max-width: 800px) {
+  .video-kachel:nth-child(1) .video-kachel__knopf { --vx: 26.5cqw; --vy: calc(25cqw + 3rem); }
+  .video-kachel:nth-child(2) .video-kachel__knopf { --vx: -26.5cqw; --vy: calc(18cqw + 3rem); }
+  .video-kachel:nth-child(3) .video-kachel__knopf { --vx: 25.5cqw; --vy: -1cqw; }
+  .video-kachel:nth-child(4) .video-kachel__knopf { --vx: -26cqw; --vy: -8cqw; }
+  .video-kachel:nth-child(5) .video-kachel__knopf { --vx: 0cqw; --vy: calc(-34cqw - 6rem); }
+}
+
 
 /* Magnet: Knopf rückt zum Cursor, der Inhalt etwas weiter (--mx/--my aus motion.js).
    Volle Transition-Liste, weil sie die aus general.css und den Rahmen-Regeln ersetzt */
@@ -1665,6 +1739,7 @@ body.vorschau .button-link > * {
   .hero-portrait,
   .hero-title,
   .video-kachel,
+  .video-kachel__knopf,
   .past-show,
   .booking-image img,
   .button-link:hover :is(.button-link__arrow, .button-link__icon) {

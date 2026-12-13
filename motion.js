@@ -4,6 +4,7 @@
   const maus = matchMedia("(hover: hover) and (pointer: fine)").matches;
 
   document.addEventListener("DOMContentLoaded", function () {
+    lautstaerke_klappen();
     if (maus) {
       cursor_leben();
     }
@@ -22,6 +23,43 @@
       kacheln_neigen();
     }
   });
+
+  // Lautstärke-Regler klappt bei Hover, Fokus oder Klick auf (CSS: .volume-container.is-open) und nach 2,5 s Ruhe wieder zu
+  function lautstaerke_klappen() {
+    const breit = matchMedia("(min-width: 801px)");
+    document.querySelectorAll(".video-wrapper .volume-container").forEach(function (feld) {
+      let uhr = 0;
+      function zu() {
+        // Unter dem Cursor oder mit Tastaturfokus bleibt er offen
+        if (feld.matches(":hover, :has(:focus-visible)")) {
+          uhr = setTimeout(zu, 2500);
+          return;
+        }
+        feld.classList.remove("is-open");
+      }
+      function auf() {
+        feld.classList.add("is-open");
+        clearTimeout(uhr);
+        uhr = setTimeout(zu, 2500);
+      }
+      feld.addEventListener("pointerenter", function (event) {
+        if (event.pointerType === "mouse") auf();
+      });
+      feld.addEventListener("pointerleave", function () {
+        clearTimeout(uhr);
+        uhr = setTimeout(zu, 1200);
+      });
+      feld.addEventListener("focusin", function () {
+        if (feld.matches(":has(:focus-visible)")) auf();
+      });
+      feld.addEventListener("input", auf);
+      // Zu und per Touch: der erste Tipp öffnet nur, schaltet nicht stumm (Handy: kein Regler, Tipp schaltet direkt)
+      feld.querySelector(".mute-btn").addEventListener("click", function (event) {
+        if (breit.matches && !feld.classList.contains("is-open")) event.stopImmediatePropagation();
+        auf();
+      }, true);
+    });
+  }
 
   // Jedes Wort in ein span.wort mit --i (Nummer) und --t (Anteil 0..1), Struktur (br, spans) bleibt
   function in_woerter(element, klasse) {
@@ -142,9 +180,8 @@
   // Video-Kacheln neigen sich zum Cursor (CSS: --kx/--ky am Bild)
   function kacheln_neigen() {
     document.querySelectorAll(".video-kachel__knopf").forEach(function (knopf) {
-      const bild = knopf.querySelector("img");
       knopf.addEventListener("pointermove", function (event) {
-        const r = bild.getBoundingClientRect();
+        const r = knopf.getBoundingClientRect();
         const fx = Math.min(Math.max((event.clientX - r.left) / r.width, 0), 1);
         const fy = Math.min(Math.max((event.clientY - r.top) / r.height, 0), 1);
         knopf.style.setProperty("--kx", ((0.5 - fy) * 10).toFixed(2) + "deg");
