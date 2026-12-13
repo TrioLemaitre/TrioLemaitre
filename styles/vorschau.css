@@ -228,6 +228,11 @@ h2 .font-baskerville {
   }
 }
 
+/* "Euer Abend, / unsere Musik." in genau zwei Zeilen: die 9ch-Grenze aus home.css würde "unsere Musik." umbrechen */
+.booking-content h2 {
+  max-width: none;
+}
+
 /* Abstand nach oben galt der entfernten Eyebrow */
 .sound h2,
 .events h2,
