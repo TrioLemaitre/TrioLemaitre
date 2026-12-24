@@ -59,11 +59,12 @@
 
       if (VARIANTE !== "live") {
         // document.write, damit die Styles vor dem ersten Rendern da sind (kein Aufblitzen der Live-Optik)
-        document.write('<link rel="stylesheet" href="styles/vorschau.css?v=abend-20261213">'
+        document.write('<link rel="stylesheet" href="styles/vorschau.css?v=handschrift-20261218">'
+          + '<script src="hero-relief.js?v=14"><\/script>'
           + '<link rel="stylesheet" href="styles/fade-sections.css">'
           + '<script src="fade-sections.js"><\/script>'
           + '<script src="polaroid.js?v=5"><\/script>'
-          + '<script src="motion.js?v=5"><\/script>'
+          + '<script src="motion.js?v=6"><\/script>'
           // Handy: Schallplatte statt Leiste (Media Query in schallplatte.css)
           + '<link rel="stylesheet" href="styles/schallplatte.css?v=scharf-20261209"><script src="schallplatte.js?v=menu-20261209"><\/script>');
       }
@@ -156,6 +157,7 @@
         });
         if (VARIANTE !== "live") {
           init_vorschau_header();
+          init_hero_relief(); // vor play(): tauscht bei Erfolg die Quelle gegen das Tiefenvideo
           // erst hier starten, damit in Live das versteckte Video nicht lädt
           document.querySelector(".hero-video").play();
           init_hero_tiefe();
@@ -365,8 +367,8 @@
         <div class="hero-media" aria-hidden="true">
           <img class="hero-image hero-image--mono" src="media/image/hero.webp" alt="" width="1920" height="1277" fetchpriority="high">
           <img class="hero-image hero-image--color" src="media/image/hero.webp" alt="" width="1920" height="1277">
-          <!-- Vorschau: das Sunny-Video mit Teal-Filter statt des Fotos -->
-          <video class="hero-video fx-teal nur-vorschau" src="media/video/sunny.mp4" poster="media/image/video-poster.webp" muted loop playsinline preload="none"></video>
+          <!-- Vorschau: das Sunny-Video mit Teal-Filter statt des Fotos; mit WebGL2 + Maus zeigt hero-relief.js stattdessen das Tiefenvideo als Gips-Relief -->
+          <video class="hero-video fx-teal nur-vorschau" src="media/video/sunny.mp4" data-tiefe="media/video/tiefenquelle-tiefe.mp4" poster="media/image/video-poster.webp" muted loop playsinline preload="none"></video>
         </div>
 
         <figure class="hero-portrait">
@@ -864,10 +866,13 @@
               <figure class="member-image">
                 <img src="media/image/naemi.webp" alt="Eva Naemi Geggus" width="1277" height="1920" loading="lazy">
               </figure>
-              <article class="member-desc">
-                <p class="member-index">Stimme</p>
-                <h3>Eva Naemi Geggus</h3>
-                <p>Ihre warme, soulige Stimme prägt das Trio. Inspiriert von Lauryn Hill ist sie vor allem in der Berliner Jazz-Szene unterwegs.</p>
+              <article class="member-desc member-desc--handschrift">
+                <img class="member-handschrift member-handschrift--kopf" src="media/image/naemi-handschrift-kopf.webp" alt="" width="478" height="200" loading="lazy" draggable="false">
+                <div class="visually-hidden">
+                  <p class="member-index">Stimme</p>
+                  <h3>Eva Naemi Geggus</h3>
+                  <p>Ihre warme, soulige Stimme prägt das Trio. Inspiriert von Lauryn Hill ist sie vor allem in der Berliner Jazz-Szene unterwegs.</p>
+                </div>
               </article>
             </div>
           </div>

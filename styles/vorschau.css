@@ -38,6 +38,29 @@
   object-fit: cover;
 }
 
+/* Gips-Relief (hero-relief.js): hat-tiefe blendet Video und Blur-Linse aus, hat-relief die Wand ein, sobald sie gezeichnet ist */
+.hero-relief {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1200ms ease;
+}
+
+.hero.hat-relief .hero-relief {
+  opacity: 1;
+}
+
+/* opacity statt visibility/display, damit der Browser das Video weiter dekodiert */
+.hero.hat-tiefe .hero-video {
+  opacity: 0;
+}
+
+.hero.hat-tiefe::after {
+  content: none;
+}
+
 html.fade-sections #content > section.hero[id]:not(.is-current) {
   opacity: 1;
 }
@@ -79,10 +102,9 @@ html.fade-sections #content > section.hero[id]:not(.is-current) {
 }
 
 /* Tiefen-Parallax: --tiefe-x/y (-1 bis 1) setzt init_hero_tiefe in vorschau.html. Über transform,
-   weil translate/scale den Intro-Animationen gehören. scale am Video/Foto verdeckt die Ränder beim Verschieben. */
+   weil translate/scale den Intro-Animationen gehören. scale am Foto verdeckt die Ränder beim Verschieben.
+   Der Hintergrund (Gips-Relief) bleibt stehen, nur Porträt und Wortmarke bewegen sich. */
 .hero-media {
-  scale: 1.08;
-  transform: translate(calc(var(--tiefe-x, 0) * -1.2%), calc(var(--tiefe-y, 0) * -1.2%));
   animation: hero-fokus 1800ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -1031,6 +1053,9 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
 .members-staggered .member-card .member-index { margin-bottom: 0.15rem; }
 .members-staggered .member-card .member-desc h3 { margin-bottom: 0.25rem; }
 .members-staggered .member-card .member-desc p:not(.member-index) { font-size: 0.78rem; line-height: 1.35; }
+/* Naemis Polaroid: handgeschriebene Beschriftung statt Text (Text bleibt für Screenreader versteckt) */
+.members-staggered .member-card .member-handschrift { display: block; height: auto; pointer-events: none; }
+.members-staggered .member-card .member-handschrift--kopf { width: 60%; }
 
 /* Räumlich: liegt leicht nach hinten gekippt, mit der Maus neigt es sich (--kx/--ky aus polaroid.js).
    Nur im sichtbaren Zustand, davor gehört transform dem Einblenden */
@@ -1452,121 +1477,6 @@ html:has(.video-wrapper:hover .custom-video-controls.is-hidden) .custom-cursor:n
 }
 
 /* ===== Bewegung: Micro-Interactions der Vorschau (JS-Teil in motion.js) ===== */
-
-/* Blöcke kommen aus der Unschärfe statt von unten. Polaroids behalten ihr eigenes Einblenden (transform/scale gehören dort polaroid.js) */
-.js body.vorschau [data-reveal]:not(.member-card) {
-  transform: none;
-  scale: 0.97;
-  filter: blur(12px);
-  transition: opacity 900ms cubic-bezier(0.22, 1, 0.36, 1), scale 1100ms cubic-bezier(0.22, 1, 0.36, 1), filter 900ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.js body.vorschau [data-reveal]:not(.member-card).is-visible {
-  scale: none;
-  filter: none;
-}
-
-/* Blöcke mit geteiltem Text (motion.js): der Block steht, die Wörter bewegen sich */
-.js body.vorschau [data-reveal]:has(> .hat-woerter, > .blendet-ein) {
-  opacity: 1;
-  scale: none;
-  filter: none;
-}
-
-/* Texte animieren jedes Mal, wenn man in die Sektion scrollt (fade-sections setzt/entfernt is-current):
-   Headlines Wort für Wort aus der Unschärfe, danach blenden die Einleitungstexte als Block ein.
-   Beim Verlassen läuft das rückwärts: erst der Text, dann die Wörter vom letzten zum ersten. */
-.hat-woerter .wort {
-  opacity: 0;
-  filter: blur(16px);
-  transition: opacity 450ms ease, filter 500ms ease;
-  transition-delay: calc((1 - var(--t)) * 300ms + 150ms);
-}
-
-.blendet-ein {
-  opacity: 0;
-  transition: opacity 400ms ease;
-}
-
-/* Die Sektion selbst blendet erst aus, wenn die Rückwärts-Animationen gelaufen sind */
-html.fade-sections.is-ready body.vorschau #content > section:not(.hero, .is-current) > * {
-  transition: opacity 500ms ease 800ms;
-}
-
-.is-current .hat-woerter .wort {
-  opacity: 1;
-  filter: none;
-  transition: opacity 800ms ease, filter 1100ms cubic-bezier(0.22, 1, 0.36, 1);
-  transition-delay: calc(var(--i) * 130ms + 350ms);
-}
-
-.is-current .blendet-ein {
-  opacity: 1;
-  transition: opacity 900ms ease-in 700ms;
-}
-
-/* Ohne fade-sections (kein is-current) einfach sichtbar */
-html:not(.fade-sections) :is(.hat-woerter .wort, .blendet-ein) {
-  opacity: 1;
-  filter: none;
-}
-
-/* Video-Kacheln: kommen die Texte der Sektion (is-current), liegen sie kurz unscharf als Stapel in der Mitte
-   und werfen sich dann gemeinsam zur Collage auf. Zeitbasiert, läuft bei jedem Reinscrollen neu.
-   --vx/--vy = Weg von der eigenen Stelle zur Stapelmitte (passend zu den Positionen oben) */
-@keyframes kacheln-auf {
-  0% { translate: var(--vx) var(--vy); rotate: var(--dreh); scale: 0.8; filter: blur(14px); opacity: 0; animation-timing-function: ease-out; }
-  30% { animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1); translate: var(--vx) var(--vy); rotate: var(--dreh); scale: 0.85; filter: blur(6px); opacity: 1; }
-  100% { translate: 0 0; rotate: 0deg; scale: 1; filter: blur(0); opacity: 1; }
-}
-
-/* Rückwärts als eigene Keyframes: derselbe Name mit reverse würde nicht neu starten */
-@keyframes kacheln-zu {
-  0% { translate: 0 0; rotate: 0deg; scale: 1; filter: blur(0); opacity: 1; animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1); }
-  70% { translate: var(--vx) var(--vy); rotate: var(--dreh); scale: 0.85; filter: blur(6px); opacity: 1; animation-timing-function: ease-in; }
-  100% { translate: var(--vx) var(--vy); rotate: var(--dreh); scale: 0.8; filter: blur(14px); opacity: 0; }
-}
-
-html.fade-sections .video-kachel__knopf {
-  animation: kacheln-zu 1000ms linear both;
-}
-
-html.fade-sections .is-current .video-kachel__knopf {
-  animation: kacheln-auf 1800ms linear 500ms both;
-}
-
-/* Läuft ein Video, kein Einflug mehr: beim Liedwechsel kommt der alte Knopf aus display:none zurück und würde kacheln-auf neu starten */
-html.fade-sections .is-current .video-feld:has(.is-open) .video-kachel__knopf {
-  animation: none;
-}
-
-.video-kachel:nth-child(1) .video-kachel__knopf { --vx: 34cqw; --vy: calc(8cqw + 1.5rem); --dreh: 7deg; }
-.video-kachel:nth-child(2) .video-kachel__knopf { --vx: 1cqw; --vy: calc(9cqw + 3rem); --dreh: -5deg; }
-.video-kachel:nth-child(3) .video-kachel__knopf { --vx: -33cqw; --vy: 8cqw; --dreh: 9deg; }
-.video-kachel:nth-child(4) .video-kachel__knopf { --vx: 24.5cqw; --vy: calc(-12cqw - 3rem); --dreh: -8deg; }
-.video-kachel:nth-child(5) .video-kachel__knopf { --vx: -14.5cqw; --vy: calc(-13cqw - 2rem); --dreh: 4deg; }
-
-@media (max-width: 800px) {
-  .video-kachel:nth-child(1) .video-kachel__knopf { --vx: 26.5cqw; --vy: calc(25cqw + 3rem); }
-  .video-kachel:nth-child(2) .video-kachel__knopf { --vx: -26.5cqw; --vy: calc(18cqw + 3rem); }
-  .video-kachel:nth-child(3) .video-kachel__knopf { --vx: 25.5cqw; --vy: -1cqw; }
-  .video-kachel:nth-child(4) .video-kachel__knopf { --vx: -26cqw; --vy: -8cqw; }
-  .video-kachel:nth-child(5) .video-kachel__knopf { --vx: 0cqw; --vy: calc(-34cqw - 6rem); }
-}
-
-
-/* Magnet: Knopf rückt zum Cursor, der Inhalt etwas weiter (--mx/--my aus motion.js).
-   Volle Transition-Liste, weil sie die aus general.css und den Rahmen-Regeln ersetzt */
-body.vorschau .button-link {
-  translate: var(--mx, 0px) var(--my, 0px);
-  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease,
-    --frame-bg 180ms ease, translate 350ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-body.vorschau .button-link > * {
-  translate: calc(var(--mx, 0px) * 0.6) calc(var(--my, 0px) * 0.6);
-  transition: translate 350ms cubic-bezier(0.2, 0.8, 0.2, 1), color 180ms ease;
-}
 
 /* Cursor: ein System. Grundform ist der Punkt (common.js); wo etwas passiert, wird er zur orangen Blase mit Symbol:
    Play/Pause über Videos, Verschieben über Polaroids, Pfeil über Links und Knöpfen. Über Text und Feldern ein Strich.

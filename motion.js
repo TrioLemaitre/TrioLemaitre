@@ -11,15 +11,7 @@
     if (ruhig) {
       return;
     }
-    // Beim Reinscrollen in eine Sektion: Headline-Wörter werden nacheinander scharf, Einleitungstexte blenden als Block ein (CSS)
-    document.querySelectorAll("#content > section:not(.hero) h2").forEach(function (h2) {
-      in_woerter(h2, "hat-woerter");
-    });
-    document.querySelectorAll(":is(.sound-heading, .events-heading, .band-intro) > div:last-child p, .booking-bottom > p").forEach(function (absatz) {
-      absatz.classList.add("blendet-ein");
-    });
     if (maus) {
-      magnet_knoepfe();
       kacheln_neigen();
     }
   });
@@ -59,36 +51,6 @@
         auf();
       }, true);
     });
-  }
-
-  // Jedes Wort in ein span.wort mit --i (Nummer) und --t (Anteil 0..1), Struktur (br, spans) bleibt
-  function in_woerter(element, klasse) {
-    const texte = [];
-    const gang = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-    while (gang.nextNode()) {
-      texte.push(gang.currentNode);
-    }
-    const woerter = [];
-    texte.forEach(function (text) {
-      const stueck = document.createDocumentFragment();
-      text.textContent.split(/(\s+)/).forEach(function (teil) {
-        if (!teil.trim()) {
-          stueck.append(teil);
-          return;
-        }
-        const wort = document.createElement("span");
-        wort.className = "wort";
-        wort.textContent = teil;
-        woerter.push(wort);
-        stueck.append(wort);
-      });
-      text.replaceWith(stueck);
-    });
-    woerter.forEach(function (wort, i) {
-      wort.style.setProperty("--i", i);
-      wort.style.setProperty("--t", (i / Math.max(woerter.length - 1, 1)).toFixed(3));
-    });
-    element.classList.add(klasse);
   }
 
   // Cursor (aus common.js): dehnt sich in Bewegungsrichtung und drückt sich beim Klicken.
@@ -156,24 +118,6 @@
     document.addEventListener("pointerup", function () {
       druckZiel = 1;
       los();
-    });
-  }
-
-  // Knöpfe ziehen sich ein paar Pixel zum Cursor, der Inhalt etwas mehr (CSS: --mx/--my)
-  function magnet_knoepfe() {
-    document.querySelectorAll(".button-link").forEach(function (knopf) {
-      knopf.addEventListener("pointermove", function (event) {
-        if (event.pointerType !== "mouse") {
-          return;
-        }
-        const r = knopf.getBoundingClientRect();
-        knopf.style.setProperty("--mx", (((event.clientX - r.left) / r.width - 0.5) * 10).toFixed(1) + "px");
-        knopf.style.setProperty("--my", (((event.clientY - r.top) / r.height - 0.5) * 8).toFixed(1) + "px");
-      });
-      knopf.addEventListener("pointerleave", function () {
-        knopf.style.removeProperty("--mx");
-        knopf.style.removeProperty("--my");
-      });
     });
   }
 

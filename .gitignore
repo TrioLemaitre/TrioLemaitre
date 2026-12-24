@@ -6,3 +6,6 @@ Videos/
 node_modules/
 .wrangler/
 
+
+# Lokales Werkzeug fuers Tiefenvideo (Video Depth Anything, venv, Modell). Loeschbar, wenn nicht mehr gebraucht.
+tiefe-werkzeug/
