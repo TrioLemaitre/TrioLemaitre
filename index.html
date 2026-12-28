@@ -14,17 +14,18 @@
     <meta property="og:site_name" content="Trio Lemaître">
     <meta property="og:title" content="Trio Lemaître">
     <meta property="og:description" content="Drei Cousins, eine Klangsprache: urbane Neuinterpretationen, pulsierende Grooves und Raum für Liveimprovisation.">
-    <meta property="og:image" content="media/image/og-trio-lemaitre.jpg">
+    <meta property="og:image" content="https://trio-lemaitre.de/media/image/og-trio-lemaitre.jpg">
     <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
 
     <link rel="icon" href="media/logo/favicon.svg" type="image/svg+xml">
-    <link rel="preload" as="image" href="media/image/hero-licht.webp" fetchpriority="high">
+    <link rel="preload" as="image" href="media/image/hero-licht-hoch.webp" media="(max-width: 800px) and (max-aspect-ratio: 2/3)" fetchpriority="high">
+    <link rel="preload" as="image" href="media/image/hero-licht.webp" media="not all and (max-width: 800px) and (max-aspect-ratio: 2/3)" fetchpriority="high">
     <link rel="stylesheet" href="styles/fonts.css?v=2">
     <link rel="stylesheet" href="styles/general.css?v=header-20261228">
-    <link rel="stylesheet" href="styles/home.css?v=20261229">
+    <link rel="stylesheet" href="styles/home.css?v=20261229b">
     <link rel="stylesheet" href="styles/fade-sections.css">
     <script src="scripts/fade-sections.js?v=scroll-20261228"></script>
     <script src="scripts/motion.js?v=7"></script>
@@ -72,8 +73,43 @@
       function post_init() {
         init_video_showcase();
         init_slow_anchor_scroll(".hero-actions a[href^='#']");
-        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.querySelector(".hero-video").play();
+        init_hero_video();
         init_hero_tiefe();
+      }
+
+      // Hero-Video: Die Ladezeit des Startbilds zeigt, wie schnell das Netz ist; danach lädt die gute oder die kleine Fassung
+      // (werkzeug/hero-glas/varianten.sh). Sobald das Video läuft, blendet es über das Bild. Bei reduzierter Bewegung bleibt das Bild.
+      function init_hero_video() {
+        if (prefers_reduced_motion()) return;
+        const video = document.querySelector(".hero-video");
+        const bild = document.querySelector(".hero-standbild");
+        function start() {
+          const hoch = bild.currentSrc.includes("hero-licht-hoch");
+          video.src = "media/video/hero-licht" + (hoch ? "-hoch" : "") + (netz_langsam(bild, hoch ? 1 : 3) ? "-klein" : "") + ".mp4";
+          video.addEventListener("playing", function () { video.classList.add("laeuft"); }, { once: true });
+          video.play().catch(function () {}); // z. B. Stromsparmodus: das Bild bleibt stehen
+        }
+        if (bild.complete) {
+          start();
+        } else {
+          bild.addEventListener("load", start, { once: true });
+          bild.addEventListener("error", start, { once: true });
+        }
+      }
+
+      // mindestens = nötige Mbit/s (gute Fassung: hoch 0,6, quer 2,1; dazu Reserve). Ohne Messwert gilt das Netz als schnell.
+      function netz_langsam(bild, mindestens) {
+        const netz = navigator.connection; // nur Chrome und Verwandte
+        if (netz && (netz.saveData || /2g/.test(netz.effectiveType))) return true;
+        const messung = performance.getEntriesByName(bild.currentSrc)[0];
+        if (!messung || !messung.transferSize) return false; // aus dem Browser-Speicher: sagt nichts übers Netz
+        // Schriften, CSS usw. laden gleichzeitig: ihren Anteil in derselben Zeit mitzählen, sonst wirkt das Netz viel zu langsam
+        const von = messung.responseStart, bis = messung.responseEnd;
+        const bytes = performance.getEntriesByType("resource").reduce(function (summe, r) {
+          const zugleich = Math.min(r.responseEnd, bis) - Math.max(r.responseStart, von);
+          return r.transferSize && zugleich > 0 ? summe + r.encodedBodySize * zugleich / (r.responseEnd - r.responseStart) : summe;
+        }, 0);
+        return bytes * 8 / 1000 / (bis - von) < mindestens;
       }
 
       // Tiefen-Parallax im Hero: Mausposition als --tiefe-x/y (-1 bis 1), weich nachgezogen. Nur Maus, nicht bei reduzierter Bewegung.
@@ -113,7 +149,11 @@
       <section class="hero" id="start" data-nav-section aria-labelledby="hero-title">
         <div class="hero-media" aria-hidden="true">
           <!-- Anfang von Army of Me, das Blendlicht ist eingerechnet, der Türkisfilter liegt in home.css darüber -->
-          <video class="hero-video" src="media/video/hero-licht.mp4" poster="media/image/hero-licht.webp" muted loop playsinline preload="none"></video>
+          <picture>
+            <source srcset="media/image/hero-licht-hoch.webp" media="(max-width: 800px) and (max-aspect-ratio: 2/3)">
+            <img class="hero-standbild" src="media/image/hero-licht.webp" alt="" fetchpriority="high">
+          </picture>
+          <video class="hero-video" muted loop playsinline preload="none"></video>
         </div>
 
         <h1 class="hero-title" id="hero-title">
@@ -184,7 +224,7 @@
             <div class="sound-video-stack">
               <div class="video-frame">
                 <div class="video-wrapper">
-                  <video id="session-player" preload="none" playsinline poster="media/image/video-poster.webp" aria-label="Live Session: Sunny">
+                  <video id="session-player" preload="none" playsinline aria-label="Live Session: Sunny">
                     <source src="media/video/sunny.mp4" type="video/mp4">
                     Dein Browser unterstützt das Video-Element nicht.
                   </video>
@@ -318,12 +358,12 @@
               <ul class="past-shelf" aria-label="Konzerte">
                 <li class="past-show is-open">
                   <button type="button" aria-expanded="true" data-event="recap-rosenau">
-                    <img src="media/image/flyer-rosenau-2026-11-04.webp" alt="Flyer: Trio Lemaître live im Hofgut Rosenau, Tübingen, Mittwoch 4.11.26, 19 Uhr" width="900" height="1600" loading="lazy">
+                    <img src="media/image/flyer-rosenau-2026-11-04.webp?v=2" alt="Flyer: Trio Lemaître live im Hofgut Rosenau, Tübingen, Mittwoch 4.11.26, 19 Uhr" width="576" height="1024" loading="lazy">
                   </button>
                 </li>
                 <li class="past-show">
                   <button type="button" aria-expanded="false" data-event="recap-piccolo">
-                    <img src="media/image/flyer-piccolo-2026-05-14.webp" alt="Flyer: Trio Lemaître, Blues Jazz Hip Hop im Piccolo Sole d'Oro, Tübingen, 14.05.26, 17:30" width="800" height="1600" loading="lazy">
+                    <img src="media/image/flyer-piccolo-2026-05-14.webp?v=2" alt="Flyer: Trio Lemaître, Blues Jazz Hip Hop im Piccolo Sole d'Oro, Tübingen, 14.05.26, 17:30" width="540" height="1080" loading="lazy">
                   </button>
                 </li>
               </ul>
@@ -455,7 +495,7 @@
 
             <div class="member-card member-card--2" data-reveal>
               <figure class="member-image">
-                <img src="media/image/ansgar.webp" alt="Ansgar Schwarzer" width="1277" height="1920" loading="lazy">
+                <img src="media/image/ansgar.webp?v=2" alt="Ansgar Schwarzer" width="900" height="1353" loading="lazy">
               </figure>
               <article class="member-desc">
                 <p class="member-index">Violine / Rap</p>

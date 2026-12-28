@@ -21,3 +21,4 @@ for k in 0 1 2 3; do
 done
 ffmpeg -v error -y -f concat -i liste.txt -an -c:v libx264 -crf 25 -preset slow -threads 4 -pix_fmt yuv420p -movflags +faststart "$P/media/video/hero-$art.mp4"
 ffmpeg -v error -y -i "$P/media/video/hero-$art.mp4" -frames:v 1 -c:v libwebp -quality 80 "$P/media/image/hero-$art.webp"
+[ "$art" != licht ] || bash "$hier/varianten.sh"

@@ -1643,6 +1643,7 @@ input.volume-slider:hover::-moz-range-thumb {
   display: none;
 }
 
+.hero-standbild,
 .hero-video {
   position: absolute;
   inset: 0;
@@ -1651,7 +1652,18 @@ input.volume-slider:hover::-moz-range-thumb {
   object-fit: cover;
 }
 
+/* Liegt über dem Startbild und blendet ein, sobald es läuft (laeuft setzt init_hero_video in index.html) */
+.hero-video {
+  opacity: 0;
+  transition: opacity 900ms ease;
+}
+
+.hero-video.laeuft {
+  opacity: 1;
+}
+
 @media (max-width: 800px) {
+  .hero-standbild,
   .hero-video {
     object-position: 65% 50%; /* alle drei Gesichter im Bild */
   }
