@@ -1,4 +1,4 @@
-// Vorschau: Micro-Interactions (Gegenstück: Abschnitt "Bewegung" in styles/vorschau.css).
+// Micro-Interactions (Gegenstück: Abschnitt "Bewegung" in styles/startseite.css).
 (function () {
   const ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const maus = matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -54,7 +54,7 @@
   }
 
   // Cursor (aus common.js): dehnt sich in Bewegungsrichtung und drückt sich beim Klicken.
-  // Zustände als ein System (CSS): is-link (Pfeil), is-ziehen (Verschieben), is-feld (Textfeld); Play/Pause setzt vorschau.html
+  // Zustände als ein System (CSS): is-link (Pfeil), is-ziehen (Verschieben), is-feld (Textfeld); Play/Pause setzt index.html
   function cursor_leben() {
     let cursor = null;
     let x = 0, y = 0, zeit = 0;

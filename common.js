@@ -16,7 +16,6 @@ const LOADED = {
 };
 
 const SITE_STATE = {
-  menuOpen: false,
   currentMedia: 0,
   initStarted: false
 };
@@ -43,7 +42,8 @@ function load_components(components) {
 async function fetchHTML(url, id) {
   let value;
   try {
-    const response = await fetch(url);
+    // no-cache: beim Server nachfragen, sonst mischt der Browser alte Komponenten mit neuem CSS
+    const response = await fetch(url, { cache: "no-cache" });
 
     if (!response.ok) {
       throw new Error("HTTP " + response.status);
@@ -130,67 +130,108 @@ function init() {
 }
 
 function init_header() {
-  const toggle = document.getElementById("menu-toggle");
-  const navigation = document.getElementById("site-navigation");
   const headerbox = document.getElementById("headerbox");
 
-  if (toggle && navigation) {
-    toggle.addEventListener("click", function () {
-      toggle_menu(!SITE_STATE.menuOpen);
-    });
-
-    navigation.querySelectorAll("a").forEach(function (link) {
-      link.addEventListener("click", function () {
-        toggle_menu(false);
-      });
-    });
+  if (!headerbox) {
+    return;
   }
 
-  if (headerbox && "ResizeObserver" in window) {
-    const headerObserver = new ResizeObserver(update_header_height);
-    headerObserver.observe(headerbox);
-  }
-
-  window.addEventListener("resize", function () {
-    update_header_height();
-    if (SITE_STATE.menuOpen && !window.matchMedia("(max-width: 800px)").matches) {
-      toggle_menu(false);
-    }
-  });
-  window.addEventListener("keydown", function (event) {
-    if (event.key === "Escape" && SITE_STATE.menuOpen) {
-      toggle_menu(false);
-      if (toggle) {
-        toggle.focus();
-      }
+  // Links zeigen auf index.html: gibt es den Abschnitt auf dieser Seite, hier bleiben (auch mit ?vorschau)
+  headerbox.querySelectorAll('a[href^="index.html#"]').forEach(function (link) {
+    if (document.getElementById(link.hash.slice(1))) {
+      link.setAttribute("href", link.hash);
     }
   });
 
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(update_header_height).observe(headerbox);
+  }
+  window.addEventListener("resize", update_header_height);
+
+  init_two_color_bar(headerbox);
   update_header_height();
 }
 
-function toggle_menu(open) {
-  const header = document.getElementById("header");
-  const toggle = document.getElementById("menu-toggle");
-  const navigation = document.getElementById("site-navigation");
+function init_two_color_bar(headerbox) {
+  const fill = headerbox.cloneNode(true);
+  fill.classList.add("headerbox-fill");
+  fill.setAttribute("aria-hidden", "true");
+  fill.inert = true;
+  fill.removeAttribute("id");
+  fill.querySelectorAll("[id]").forEach(function (element) {
+    element.removeAttribute("id");
+  });
+  headerbox.after(fill);
 
-  SITE_STATE.menuOpen = Boolean(open);
-
-  if (header) {
-    header.classList.toggle("menu-open", SITE_STATE.menuOpen);
+  // Hover paints the item (in both layers) in the color opposite to the one covering most of it.
+  const copies = fill.querySelectorAll(".site-navigation a");
+  const items = headerbox.querySelectorAll(".site-navigation a");
+  function update_hover() {
+    const box = fill.getBoundingClientRect();
+    const edge = box.left + box.width * parseFloat(fill.style.getPropertyValue("--fill") || 0) / 100;
+    items.forEach(function (item, index) {
+      const active = item.matches(":hover, :focus-visible");
+      const rect = item.getBoundingClientRect();
+      const mostlyOrange = edge - rect.left > rect.width / 2;
+      [item, copies[index]].forEach(function (element) {
+        element.classList.toggle("hover-blue", active && mostlyOrange);
+        element.classList.toggle("hover-orange", active && !mostlyOrange);
+      });
+    });
   }
+  items.forEach(function (item) {
+    ["pointerenter", "pointerleave", "focus", "blur"].forEach(function (type) {
+      item.addEventListener(type, update_hover);
+    });
+  });
 
-  if (navigation) {
-    navigation.classList.toggle("is-open", SITE_STATE.menuOpen);
-  }
+  // The fill crosses into a menu item as soon as its section enters the screen, and is at
+  // the item's middle when the section covers half of it.
+  function update_fill() {
+    const box = fill.getBoundingClientRect();
+    const origin = -window.scrollY;
+    const links = fill.querySelectorAll(".site-navigation a");
+    const points = [[0, 0]];
+    links.forEach(function (link, index) {
+      const section = document.getElementById(link.hash.slice(1));
+      if (!section) {
+        return;
+      }
+      const rect = link.getBoundingClientRect();
+      const top = section.getBoundingClientRect().top - origin;
+      const left = rect.width ? (rect.left - box.left) / box.width : (index + 1) / (links.length + 1);
+      const width = rect.width ? rect.width / box.width : 1 / (links.length + 1);
+      points.push(
+        [top - window.innerHeight, left],
+        [top - window.innerHeight / 2, left + width / 2]
+      );
+    });
+    points.push([Math.max(document.documentElement.scrollHeight - window.innerHeight, 1), 1]);
+    fill.style.setProperty("--fill", map_progress(points, window.scrollY) * 100 + "%");
+    update_hover();
 
-  if (toggle) {
-    toggle.setAttribute("aria-expanded", String(SITE_STATE.menuOpen));
-    const label = toggle.querySelector(".menu-toggle__label");
-    if (label) {
-      label.textContent = SITE_STATE.menuOpen ? "Schließen" : "Menü";
+    // Home: show the bar once 50px of the first section after the hero are on screen (other pages always show it).
+    const sound = document.getElementById("sound");
+    if (sound) {
+      const showAt = Math.max(sound.getBoundingClientRect().top - origin - window.innerHeight + 50, 50);
+      document.getElementById("header").classList.toggle("is-shown", window.scrollY >= showAt);
     }
   }
+  window.addEventListener("scroll", update_fill, { passive: true });
+  window.addEventListener("resize", update_fill);
+  update_fill();
+}
+
+// Linear interpolation between [scroll position, fill ratio] points, sorted by scroll position.
+function map_progress(points, position) {
+  for (let i = 1; i < points.length; i++) {
+    const from = points[i - 1];
+    const to = points[i];
+    if (position < to[0]) {
+      return from[1] + (to[1] - from[1]) * Math.max(position - from[0], 0) / (to[0] - from[0]);
+    }
+  }
+  return points[points.length - 1][1];
 }
 
 function update_header_height() {
@@ -203,23 +244,9 @@ function update_header_height() {
 
 function init_footer() {
   const year = document.getElementById("current-year");
-  const topButton = document.getElementById("to-top");
 
   if (year) {
     year.textContent = String(new Date().getFullYear());
-  }
-
-  if (topButton) {
-    topButton.addEventListener("click", function () {
-      const content = document.getElementById("content");
-      if (content) {
-        window.scrollTo({
-          top: 0,
-          behavior: prefers_reduced_motion() ? "auto" : "smooth"
-        });
-        content.focus({ preventScroll: true });
-      }
-    });
   }
 }
 
@@ -275,34 +302,9 @@ function init_page_scroll() {
 
 function update_scroll_state() {
   const header = document.getElementById("header");
-  const hero = document.querySelector(".hero");
-  const topButton = document.getElementById("to-top");
-  const progress = document.getElementById("scroll-progress-bar");
-
-  const scrollable = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
-  const ratio = Math.min(window.scrollY / scrollable, 1);
-
-  if (progress) {
-    progress.style.transform = "scaleX(" + ratio + ")";
-  }
-
-  let threshold = window.innerHeight * 0.75;
-  const isHomePage = document.body.classList.contains("home");
-  if (isHomePage && hero) {
-    threshold = hero.offsetHeight;
-  }
-
-  const showWidgets = window.scrollY >= threshold;
 
   if (header) {
     header.classList.toggle("is-scrolled", window.scrollY > 24);
-    if (isHomePage && hero) {
-      header.classList.toggle("is-visible", showWidgets);
-    }
-  }
-
-  if (topButton) {
-    topButton.classList.toggle("is-visible", showWidgets);
   }
 }
 
@@ -363,7 +365,7 @@ function init_custom_cursor() {
 
   const cursor = document.createElement("div");
   const root = document.documentElement;
-  const textSelector = "p, h1, h2, h3, h4, h5, h6, blockquote, li, dt, dd, figcaption, .eyebrow, .hero-kicker";
+  const textSelector = "p, h1, h2, h3, h4, h5, h6, blockquote, li, dt, dd, figcaption, .hero-kicker";
   let pendingFrame = null;
   let pointerX = -100;
   let pointerY = -100;

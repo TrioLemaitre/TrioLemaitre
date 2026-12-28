@@ -22,12 +22,10 @@
 
     <link rel="icon" href="images/internal/favicon.svg" type="image/svg+xml">
     <link rel="preload" as="image" href="media/image/hero-licht.webp" fetchpriority="high">
-    <link rel="preload" as="fetch" href="components/header.html" crossorigin>
-    <link rel="preload" as="fetch" href="components/footer.html" crossorigin>
     <link rel="stylesheet" href="styles/fonts.css">
-    <link rel="stylesheet" href="styles/general.css?v=scroll-20261228b">
+    <link rel="stylesheet" href="styles/general.css?v=header-20261228">
     <link rel="stylesheet" href="styles/home.css?v=scroll-20261228">
-    <link rel="stylesheet" href="styles/vorschau.css?v=topnav-20261228">
+    <link rel="stylesheet" href="styles/startseite.css?v=1">
     <link rel="stylesheet" href="styles/fade-sections.css">
     <script src="fade-sections.js?v=scroll-20261228"></script>
     <script src="motion.js?v=7"></script>
@@ -49,7 +47,15 @@
       }
     </script>
 
-    <script src="common.js?v=scroll-20261228"></script>
+    <script>
+      // index.html?vorschau: Alternativen zur Live-Seite (Polaroids, Schallplatte als Handy-Navigation, Beispiel-Event), siehe vorschau.js
+      if (new URLSearchParams(location.search).has("vorschau")) {
+        document.write('<meta name="robots" content="noindex, nofollow">'
+          + '<link rel="stylesheet" href="styles/polaroid.css"><link rel="stylesheet" href="styles/schallplatte.css">'
+          + '<script src="vorschau.js"><\/script><script src="polaroid.js"><\/script><script src="schallplatte.js"><\/script>');
+      }
+    </script>
+    <script src="common.js?v=header-20261228c"></script>
     <script>
       const META = {
         title: "Trio Lemaître",
@@ -67,11 +73,6 @@
       function post_init() {
         init_video_showcase();
         init_slow_anchor_scroll(".hero-actions a[href^='#']");
-        // Header-Links zeigen auf index.html: hier auf dieser Seite bleiben
-        document.querySelectorAll('#header a[href^="index.html#"]').forEach(function (link) {
-          link.setAttribute("href", link.hash);
-        });
-        init_vorschau_header();
         if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.querySelector(".hero-video").play();
         init_hero_tiefe();
       }
@@ -100,125 +101,11 @@
         hero.addEventListener("pointerleave", function () { ziel(0, 0); });
       }
 
-      function init_vorschau_header() {
-        const headerbox = document.getElementById("headerbox");
-        if (!headerbox) {
-          return;
-        }
-
-        // Renamed so toggle_menu() no longer swaps the text to "Schließen".
-        const label = headerbox.querySelector(".menu-toggle__label");
-        if (label) {
-          label.className = "menu-toggle__text";
-        }
-
-        // Artikel in eigenem span: die kleine Leiste auf dem Handy zeigt nur "Sound", "Events" ...
-        headerbox.querySelectorAll(".site-navigation a").forEach(function (link) {
-          const text = link.firstChild;
-          const treffer = text && text.nodeType === Node.TEXT_NODE && text.textContent.match(/^(\s*(?:Der|Die|Das) )(.*)$/s);
-          if (treffer) {
-            text.textContent = treffer[2];
-            link.insertAdjacentHTML("afterbegin", '<span class="nav-artikel">' + treffer[1] + '</span>');
-          }
-        });
-
-        headerbox.insertAdjacentHTML("beforeend", '<button class="nav-top" type="button" aria-label="Zum Seitenanfang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"></path></svg></button>');
-        headerbox.querySelector(".nav-top").addEventListener("click", function () {
-          const topButton = document.getElementById("to-top");
-          if (topButton) {
-            topButton.click();
-          }
-        });
-
-        init_two_color_bar(headerbox);
-      }
-
-      function init_two_color_bar(headerbox) {
-        const fill = headerbox.cloneNode(true);
-        fill.classList.add("headerbox-fill");
-        fill.setAttribute("aria-hidden", "true");
-        fill.inert = true;
-        fill.removeAttribute("id");
-        fill.querySelectorAll("[id]").forEach(function (element) {
-          element.removeAttribute("id");
-        });
-        headerbox.after(fill);
-
-        // Hover paints the item (in both layers) in the color opposite to the one covering most of it.
-        const copies = fill.querySelectorAll(".site-navigation a, .nav-top");
-        const items = headerbox.querySelectorAll(".site-navigation a, .nav-top");
-        function update_hover() {
-          const box = fill.getBoundingClientRect();
-          const edge = box.left + box.width * parseFloat(fill.style.getPropertyValue("--fill") || 0) / 100;
-          items.forEach(function (item, index) {
-            const active = item.matches(":hover, :focus-visible");
-            const rect = item.getBoundingClientRect();
-            const mostlyOrange = edge - rect.left > rect.width / 2;
-            [item, copies[index]].forEach(function (element) {
-              element.classList.toggle("hover-blue", active && mostlyOrange);
-              element.classList.toggle("hover-orange", active && !mostlyOrange);
-            });
-          });
-        }
-        items.forEach(function (item) {
-          ["pointerenter", "pointerleave", "focus", "blur"].forEach(function (type) {
-            item.addEventListener(type, update_hover);
-          });
-        });
-
-        // The fill crosses into a menu item as soon as its section enters the screen, and is at
-        // the item's middle when the section covers half of it.
-        function update_fill() {
-          const box = fill.getBoundingClientRect();
-          const origin = -window.scrollY;
-          const links = fill.querySelectorAll(".site-navigation a");
-          const points = [[0, 0]];
-          links.forEach(function (link, index) {
-            const section = document.getElementById(link.hash.slice(1));
-            if (!section) {
-              return;
-            }
-            const rect = link.getBoundingClientRect();
-            const top = section.getBoundingClientRect().top - origin;
-            const left = rect.width ? (rect.left - box.left) / box.width : (index + 1) / (links.length + 1);
-            const width = rect.width ? rect.width / box.width : 1 / (links.length + 1);
-            points.push(
-              [top - window.innerHeight, left],
-              [top - window.innerHeight / 2, left + width / 2]
-            );
-          });
-          points.push([document.documentElement.scrollHeight - window.innerHeight, 1]);
-          fill.style.setProperty("--fill", map_progress(points, window.scrollY) * 100 + "%");
-          update_hover();
-
-          // Show the bar once 50px of the first section after the hero are on screen.
-          // Own class: common.js toggles is-visible at a later point, and sharing it made the bar stutter.
-          const first = document.getElementById("sound").getBoundingClientRect().top - origin;
-          const showAt = Math.max(first - window.innerHeight + 50, 50);
-          document.getElementById("header").classList.toggle("is-shown", window.scrollY >= showAt);
-        }
-        window.addEventListener("scroll", update_fill, { passive: true });
-        window.addEventListener("resize", update_fill);
-        update_fill();
-      }
-
-      // Linear interpolation between [scroll position, fill ratio] points, sorted by scroll position.
-      function map_progress(points, position) {
-        for (let i = 1; i < points.length; i++) {
-          const from = points[i - 1];
-          const to = points[i];
-          if (position < to[0]) {
-            return from[1] + (to[1] - from[1]) * Math.max(position - from[0], 0) / (to[0] - from[0]);
-          }
-        }
-        return points[points.length - 1][1];
-      }
-
       load_components(["header", "footer"]);
     </script>
   </head>
 
-  <body class="home vorschau is-loading">
+  <body class="home is-loading">
     <a class="skip-link" href="#content">Zum Inhalt springen</a>
 
     <header id="header" aria-label="Seitenkopf"></header>
@@ -226,7 +113,7 @@
     <main id="content" tabindex="-1">
       <section class="hero" id="start" data-nav-section aria-labelledby="hero-title">
         <div class="hero-media" aria-hidden="true">
-          <!-- Anfang von Army of Me, das Blendlicht ist eingerechnet, der Türkisfilter liegt in vorschau.css darüber -->
+          <!-- Anfang von Army of Me, das Blendlicht ist eingerechnet, der Türkisfilter liegt in startseite.css darüber -->
           <video class="hero-video" src="media/video/hero-licht.mp4" poster="media/image/hero-licht.webp" muted loop playsinline preload="none"></video>
         </div>
 
@@ -257,12 +144,12 @@
               <h2 id="sound-title">Unser <span class="font-baskerville">Sound.</span></h2>
             </div>
             <div data-reveal>
-              <p>Zwischen Jazz, Soul und Hip-Hop entsteht ein Livesound mit Groove, Raum für Improvisation und eigener Handschrift. Die fünf Sessions unten sind fünf Perspektiven darauf, wie das klingt.</p>
+              <p>Zwischen Jazz, Soul und Hip-Hop entsteht ein Livesound mit Groove, Raum für Improvisation und eigener Handschrift.</p>
             </div>
           </div>
 
           <div class="player-layout" data-reveal>
-            <!-- Thumbnails statt Liste; ein Klick holt den Player in die Kachel (video-feld in vorschau.css) -->
+            <!-- Thumbnails statt Liste; ein Klick holt den Player in die Kachel (video-feld in startseite.css) -->
             <ul class="video-feld" aria-label="Live Sessions">
               <li class="video-kachel" data-platz="gross">
                 <button class="video-kachel__knopf" type="button">
@@ -421,7 +308,7 @@
               <h2 id="events-title">Live-Auftritte</h2>
             </div>
             <div data-reveal>
-              <p>Ob Festival, Konzertsaal oder besonderer Abend: Wir bringen pulsierende Grooves, Rap und spontane Improvisation auf die Bühne – vom zarten Gesang bis zum Bounce des Beats, immer mit eigener Handschrift.</p>
+              <p>Ob Festival, Konzertsaal oder besonderer Abend: Wir bringen pulsierende Grooves, Rap und spontane Improvisation auf die Bühne – immer mit eigener Handschrift.</p>
             </div>
           </div>
 
@@ -518,6 +405,7 @@
             </template>
           </div>
           <script>
+            if (typeof vorschau_upcoming_event === "function") vorschau_upcoming_event();
             // Fächer: Hover (Desktop) oder Tippen/Tab (überall) holt einen Flyer nach vorn und zeigt rechts sein Event
             document.querySelectorAll(".past-show button").forEach(function (button) {
               function open() {
@@ -549,7 +437,7 @@
               <h2 id="band-title">Drei Cousins.<br><span class="band-title-line">Eine <span class="font-baskerville">Klangsprache.</span></span></h2>
             </div>
             <div data-reveal>
-              <p>Feine Linien von Geige, Gitarre und Bass treffen auf Gesang und Rap. Eigene Texte treten mit den Original-Lyrics in einen Dialog – mal zart, mal direkt, immer live. Und jedes Arrangement lässt Raum, im Moment zu improvisieren.</p>
+              <p>Feine Linien von Geige, Gitarre und Bass treffen auf Gesang und Rap. Eigene Texte treten mit Original-Lyrics live in einen Dialog. Jedes Arrangement lässt Raum, im Moment zu improvisieren.</p>
             </div>
           </div>
 

@@ -1,3 +1,5 @@
+<!-- Der Header aller Seiten: Aussehen hier, Verhalten in init_header (common.js).
+     Zwei Lagen: blau, darüber eine orange Kopie (.headerbox-fill, aus init_two_color_bar), die der Scrollfortschritt aufdeckt. -->
 <style>
   #header {
     position: fixed;
@@ -5,24 +7,21 @@
     right: 0;
     left: 0;
     z-index: 50;
+    display: flex;
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
     padding-inline: var(--page-gutter);
     pointer-events: none;
+    transition: transform 1000ms cubic-bezier(0.65, 0, 0.35, 1), opacity 800ms ease-in-out, visibility 0s;
   }
 
-  .js .home #header {
-    transform: translateY(calc(-100% - var(--header-top-offset)));
+  /* Startseite: fährt erst nach dem Hero ein */
+  .js .home #header:not(.is-shown) {
+    transform: translateY(calc(-100% - var(--header-top-offset))) scale(0.94);
     opacity: 0;
-    pointer-events: none;
     visibility: hidden;
-    transition: opacity 300ms cubic-bezier(0.2, 0.7, 0.2, 1), transform 300ms cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0s linear 300ms;
-  }
-
-  .js .home #header.is-visible {
-    transform: none;
-    opacity: 1;
-    pointer-events: auto;
-    visibility: visible;
-    transition-delay: 0s;
+    transition: transform 700ms cubic-bezier(0.65, 0, 0.35, 1), opacity 500ms ease-in-out, visibility 0s linear 700ms;
   }
 
   .headerbox {
@@ -31,19 +30,29 @@
     width: min(100%, var(--content-width));
     min-height: var(--header-row-height);
     margin-inline: auto;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: minmax(0, auto) auto;
     align-items: center;
     border: 1px solid rgba(23, 23, 20, 0.9);
     background: var(--color-blue);
-    box-shadow: 0 0 0 rgba(23, 23, 20, 0);
+    color: var(--color-ink);
     pointer-events: auto;
-    transition: background-color 220ms ease, box-shadow 220ms ease;
+    transition: box-shadow 220ms ease;
   }
 
-  #header.is-scrolled .headerbox,
-  #header.menu-open .headerbox {
-    background: var(--color-blue);
-    box-shadow: 0 0.5rem 2rem rgba(23, 23, 20, 0.1);
+  #header.is-scrolled .headerbox {
+    box-shadow: 0 0.5rem 2rem rgba(23, 23, 20, 0.28);
+  }
+
+  .headerbox.headerbox-fill {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    right: var(--page-gutter);
+    left: var(--page-gutter);
+    width: auto;
+    background: var(--color-orange);
+    pointer-events: none;
+    clip-path: inset(0 calc(100% - var(--fill, 0%)) 0 0);
   }
 
   .wordmark {
@@ -55,18 +64,18 @@
 
   .wordmark img {
     display: block;
-    width: clamp(11rem, 16vw, 16rem);
+    width: clamp(9rem, 13vw, 14rem);
     height: auto;
+    filter: brightness(0); /* die Logodatei ist orange */
   }
 
   .site-navigation {
-    display: flex;
-    align-items: stretch;
-    justify-content: flex-end;
+    display: grid;
+    grid-auto-columns: 1fr; /* alle Abschnitte so breit wie der breiteste */
+    grid-auto-flow: column;
   }
 
   .site-navigation a {
-    position: relative;
     display: inline-flex;
     min-height: var(--header-row-height);
     align-items: center;
@@ -74,165 +83,74 @@
     padding-inline: clamp(0.8rem, 1.5vw, 1.5rem);
     border-left: 1px solid rgba(23, 23, 20, 0.3);
     font-size: var(--font-small);
-    font-weight: 600;
+    font-weight: 900;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+    white-space: nowrap;
+    transition: background-color 180ms ease, color 180ms ease;
   }
 
-  .site-navigation a::after {
-    position: absolute;
-    right: 0.9rem;
-    bottom: 0.65rem;
-    left: 0.9rem;
-    height: 2px;
-    transform: scaleX(0);
-    transform-origin: left;
-    background: currentColor;
-    content: "";
-    transition: transform 180ms ease;
-  }
-
-  .site-navigation a.is-active::after {
-    transform: scaleX(1);
-  }
-
+  /* Booking ist immer schwarz, nur die Schrift wechselt mit dem Fortschritt von Orange zu Blau */
   .site-navigation .nav-booking {
     background: var(--color-ink);
-    color: var(--color-paper);
-    gap: 0.45rem;
+    color: var(--color-orange);
   }
 
-  .site-navigation .nav-booking__arrow {
-    display: inline-flex;
-    align-items: center;
-    line-height: 1;
-    transform: translateY(0.08em);
+  .headerbox-fill .site-navigation .nav-booking {
+    color: var(--color-blue);
   }
 
-  .menu-toggle {
-    display: none;
-    min-height: var(--header-row-height);
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding-inline: 1rem;
-    border-left: 1px solid var(--color-ink);
-    background: transparent;
-    cursor: pointer;
-    font-size: var(--font-small);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
-  }
-
-  .menu-toggle__icon {
-    display: grid;
-    width: 1.4rem;
-    gap: 0.35rem;
-  }
-
-  .menu-toggle__icon span {
-    width: 100%;
-    height: 2px;
-    background: currentColor;
-    transition: transform 180ms ease;
-  }
-
-  #header.menu-open .menu-toggle__icon span:first-child {
-    transform: translateY(0.22rem) rotate(45deg);
-  }
-
-  #header.menu-open .menu-toggle__icon span:last-child {
-    transform: translateY(-0.22rem) rotate(-45deg);
-  }
-
-  .scroll-progress {
-    width: min(100%, var(--content-width));
-    height: 6px;
-    margin-inline: auto;
-    overflow: hidden;
-    pointer-events: none;
-  }
-
-  .scroll-progress span {
-    display: block;
-    width: 100%;
-    height: 100%;
-    transform: scaleX(0);
-    transform-origin: left;
-    background: var(--color-orange);
-    will-change: transform;
-  }
-
-  @media (hover: hover) {
-    .site-navigation a:hover {
-      background: var(--color-blue-light);
-      color: #fff;
-      border-left-color: #fff;
-    }
-
-    .site-navigation .nav-booking:hover {
+  /* Hover und Fokus färben den ganzen Abschnitt in der Gegenfarbe; die Klasse setzt init_two_color_bar in beiden Lagen */
+  @media (min-width: 801px) {
+    .headerbox .site-navigation a:not(.nav-booking).hover-orange {
       background: var(--color-orange);
-      color: #fff;
-      border-left-color: #fff;
     }
 
-    .menu-toggle:hover {
-      color: #fff;
-      border-left-color: #fff;
+    .headerbox .site-navigation a:not(.nav-booking).hover-blue {
+      background: var(--color-blue);
     }
   }
 
+  /* Handy: volle Breite am oberen Rand, nur die vier Abschnitte */
   @media (max-width: 800px) {
+    #header {
+      top: 0;
+      width: 100%;
+      padding-inline: 0;
+      background: var(--color-ink); /* iOS 26 Safari färbt den oberen Rand wie den Hintergrund einer fixen Leiste dort */
+    }
+
+    .js .home #header:not(.is-shown) {
+      transform: translateY(-100%);
+    }
+
     .headerbox {
-      grid-template-columns: 1fr auto;
+      width: 100%;
+      grid-template-columns: 1fr;
+      border-width: 0 0 1px;
+    }
+
+    .headerbox.headerbox-fill {
+      right: 0;
+      left: 0;
+    }
+
+    #header.is-scrolled .headerbox {
+      box-shadow: 0 0.3rem 1.2rem rgba(23, 23, 20, 0.2);
     }
 
     .wordmark {
-      min-height: var(--header-row-height);
-      font-size: 1.25rem;
-    }
-
-    .menu-toggle {
-      display: inline-flex;
-    }
-
-    .site-navigation {
-      position: absolute;
-      top: calc(100% + 0.5rem);
-      right: -1px;
-      left: -1px;
-      display: grid;
-      grid-template-columns: 1fr;
-      justify-content: stretch;
-      transform: translateY(-0.7rem);
-      border: 1px solid var(--color-ink);
-      background: var(--color-blue);
-      opacity: 0;
-      pointer-events: none;
-      visibility: hidden;
-      transition: opacity 180ms ease, transform 180ms ease, visibility 0s linear 180ms;
-    }
-
-    .site-navigation.is-open {
-      transform: none;
-      opacity: 1;
-      pointer-events: auto;
-      visibility: visible;
-      transition-delay: 0s;
+      display: none;
     }
 
     .site-navigation a {
-      min-height: 3.8rem;
-      justify-content: center;
-      border-top: 1px solid rgba(23, 23, 20, 0.25);
-      border-left: 0;
+      padding-inline: 0.25rem;
+      font-size: clamp(0.72rem, 3.5vw, 0.9rem);
+      letter-spacing: 0.02em;
     }
 
     .site-navigation a:first-child {
-      border-top: 0;
+      border-left: 0;
     }
   }
 </style>
@@ -242,19 +160,10 @@
     <img src="images/logo.svg" alt="Trio Lemaître">
   </a>
 
-  <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="site-navigation">
-    <span class="menu-toggle__label">Menü</span>
-    <span class="menu-toggle__icon" aria-hidden="true">
-      <span></span>
-      <span></span>
-    </span>
-  </button>
-
   <nav class="site-navigation" id="site-navigation" aria-label="Hauptnavigation">
-    <a href="index.html#sound">Der Sound</a>
-    <a href="index.html#events">Die Events</a>
-    <a href="index.html#band">Das Trio</a>
-    <a class="nav-booking" href="index.html#kontakt">Booking <span class="nav-booking__arrow" aria-hidden="true">↗</span></a>
+    <a href="index.html#sound">Sound</a>
+    <a href="index.html#events">Events</a>
+    <a href="index.html#band">Trio</a>
+    <a class="nav-booking" href="index.html#kontakt">Booking</a>
   </nav>
 </div>
-<div class="scroll-progress" aria-hidden="true"><span id="scroll-progress-bar"></span></div>

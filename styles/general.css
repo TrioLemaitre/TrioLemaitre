@@ -15,8 +15,8 @@
   --page-gutter: clamp(1rem, 3vw, 3rem);
   --section-space: clamp(5.5rem, 10vw, 10rem);
   --header-top-offset: 0.75rem;
-  --header-row-height: 4.5rem;
-  --header-box-height: 4.5rem;
+  --header-row-height: 4rem;
+  --header-box-height: 4rem;
   --content-width: 92rem;
 
   --font-small: clamp(0.72rem, 0.68rem + 0.2vw, 0.84rem);
@@ -167,24 +167,6 @@ article {
   padding-inline: var(--page-gutter);
 }
 
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  font-size: var(--font-small);
-  font-weight: 600;
-  line-height: 1.2;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-}
-
-.eyebrow::before {
-  width: 1.65rem;
-  height: 2px;
-  background: currentColor;
-  content: "";
-}
-
 .button-link {
   display: inline-flex;
   min-height: 3.3rem;
@@ -283,11 +265,6 @@ article {
   width: min(100%, 56rem);
   margin-inline: auto;
   padding: var(--section-space) var(--page-gutter);
-}
-
-.legal .eyebrow {
-  margin-bottom: 2rem;
-  color: var(--color-orange-deep);
 }
 
 .legal h1 {
@@ -396,8 +373,13 @@ article {
 @media (max-width: 800px) {
   :root {
     --header-top-offset: 0.55rem;
-    --header-row-height: 4rem;
-    --header-box-height: 4rem;
+    --header-row-height: 3.25rem;
+    --header-box-height: 3.25rem;
+  }
+
+  /* Abschnitte beginnen direkt unter der Leiste */
+  html {
+    scroll-padding-top: var(--header-box-height);
   }
 
   .legal section {
