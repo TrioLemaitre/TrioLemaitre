@@ -20,15 +20,14 @@
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
 
-    <link rel="icon" href="images/internal/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="media/logo/favicon.svg" type="image/svg+xml">
     <link rel="preload" as="image" href="media/image/hero-licht.webp" fetchpriority="high">
-    <link rel="stylesheet" href="styles/fonts.css">
+    <link rel="stylesheet" href="styles/fonts.css?v=2">
     <link rel="stylesheet" href="styles/general.css?v=header-20261228">
-    <link rel="stylesheet" href="styles/home.css?v=scroll-20261228">
-    <link rel="stylesheet" href="styles/startseite.css?v=2">
+    <link rel="stylesheet" href="styles/home.css?v=20261229">
     <link rel="stylesheet" href="styles/fade-sections.css">
-    <script src="fade-sections.js?v=scroll-20261228"></script>
-    <script src="motion.js?v=7"></script>
+    <script src="scripts/fade-sections.js?v=scroll-20261228"></script>
+    <script src="scripts/motion.js?v=7"></script>
 
     <script type="application/ld+json">
       {
@@ -48,14 +47,14 @@
     </script>
 
     <script>
-      // index.html?vorschau: Alternativen zur Live-Seite (Polaroids, Schallplatte als Handy-Navigation, Beispiel-Event), siehe vorschau.js
+      // index.html?vorschau: Alternativen zur Live-Seite (Polaroids, Schallplatte als Handy-Navigation, Beispiel-Event), siehe Ordner vorschau/
       if (new URLSearchParams(location.search).has("vorschau")) {
         document.write('<meta name="robots" content="noindex, nofollow">'
-          + '<link rel="stylesheet" href="styles/polaroid.css"><link rel="stylesheet" href="styles/schallplatte.css">'
-          + '<script src="vorschau.js"><\/script><script src="polaroid.js"><\/script><script src="schallplatte.js"><\/script>');
+          + '<link rel="stylesheet" href="vorschau/polaroid.css"><link rel="stylesheet" href="vorschau/schallplatte.css">'
+          + '<script src="vorschau/vorschau.js"><\/script><script src="vorschau/polaroid.js"><\/script><script src="vorschau/schallplatte.js"><\/script>');
       }
     </script>
-    <script src="common.js?v=header-20261228c"></script>
+    <script src="scripts/common.js?v=header-20261228c"></script>
     <script>
       const META = {
         title: "Trio Lemaître",
@@ -113,12 +112,12 @@
     <main id="content" tabindex="-1">
       <section class="hero" id="start" data-nav-section aria-labelledby="hero-title">
         <div class="hero-media" aria-hidden="true">
-          <!-- Anfang von Army of Me, das Blendlicht ist eingerechnet, der Türkisfilter liegt in startseite.css darüber -->
+          <!-- Anfang von Army of Me, das Blendlicht ist eingerechnet, der Türkisfilter liegt in home.css darüber -->
           <video class="hero-video" src="media/video/hero-licht.mp4" poster="media/image/hero-licht.webp" muted loop playsinline preload="none"></video>
         </div>
 
         <h1 class="hero-title" id="hero-title">
-          <img src="images/wortmarke_hero.svg" alt="Trio Lemaître">
+          <img src="media/logo/wortmarke_hero.svg" alt="Trio Lemaître">
         </h1>
 
         <div class="hero-actions">
@@ -149,7 +148,7 @@
           </div>
 
           <div class="player-layout" data-reveal>
-            <!-- Thumbnails statt Liste; ein Klick holt den Player in die Kachel (video-feld in startseite.css) -->
+            <!-- Thumbnails statt Liste; ein Klick holt den Player in die Kachel (video-feld in home.css) -->
             <ul class="video-feld" aria-label="Live Sessions">
               <li class="video-kachel" data-platz="gross">
                 <button class="video-kachel__knopf" type="button">

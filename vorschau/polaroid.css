@@ -1,4 +1,4 @@
-/* Nur index.html?vorschau, nach startseite.css laden. Die Startseite zeigt die Trio-Karten aus home.css mit gezeichneten Rahmen. */
+/* Nur index.html?vorschau, nach home.css laden. Die Startseite zeigt die Trio-Karten aus home.css mit gezeichneten Rahmen. */
 /* Das Trio: alle drei als echte Polaroids (Format 600: 88 × 107 mm, Bild 79 × 79, unten breiter Rand mit den Infos).
    Liegt schräg; am PC per Maus verschiebbar (polaroid.js setzt --dx/--dy).
    rotate/translate statt transform, weil [data-reveal] transform für das Einblenden braucht */

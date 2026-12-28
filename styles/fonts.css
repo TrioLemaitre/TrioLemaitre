@@ -30,3 +30,19 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "ZT Formom";
+  src: url("../fonts/ZTFormom/ZTFormom-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "ZT Formom";
+  src: url("../fonts/ZTFormom/ZTFormom-Oblique.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+

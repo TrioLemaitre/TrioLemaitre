@@ -1,4 +1,4 @@
-// Vorschau, Header-Option "Platte": Navigation als Schallplatte unten am Rand (siehe styles/schallplatte.css).
+// Vorschau, Header-Option "Platte": Navigation als Schallplatte unten am Rand (siehe schallplatte.css).
 // Die Platte dreht beim Scrollen mit. Antippen oder Wischen klappt sie aus und zeigt alle Punkte zur Auswahl.
 document.addEventListener("DOMContentLoaded", function () {
   const content = document.getElementById("content");

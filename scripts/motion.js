@@ -1,4 +1,4 @@
-// Micro-Interactions (Gegenstück: Abschnitt "Bewegung" in styles/startseite.css).
+// Micro-Interactions (Gegenstück: Abschnitt "Bewegung" in styles/home.css).
 (function () {
   const ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const maus = matchMedia("(hover: hover) and (pointer: fine)").matches;

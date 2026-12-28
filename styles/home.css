@@ -1631,3 +1631,1207 @@ input.volume-slider:hover::-moz-range-thumb {
   .video-wrapper:fullscreen .custom-video-controls { padding: 1rem 0.75rem; gap: 0.5rem; }
   .video-wrapper:fullscreen .fullscreen-progress { gap: 0.4rem; }
 }
+
+/* ===== Neues Design (Dezember 2026): überschreibt teils die Regeln oben, Reihenfolge beibehalten. ZT Formom statt Baskervville. ===== */
+:root {
+  --font-editorial: "ZT Formom", Georgia, serif;
+}
+
+/* Hero: Video mit Blendlicht (ins Video eingerechnet) und Türkisfilter statt der Fotos, auch auf dem Handy.
+   Die Hero blendet nicht beim Sektionswechsel aus (fade-sections.css; [id] schlägt dessen Regel), sondern erst spät beim Wegscrollen (hero-aus unten). */
+.hero-image {
+  display: none;
+}
+
+.hero-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 800px) {
+  .hero-video {
+    object-position: 65% 50%; /* alle drei Gesichter im Bild */
+  }
+}
+
+/* Gips-Relief (scripts/hero-relief.js): hat-tiefe blendet Video und Blur-Linse aus, hat-relief die Wand ein, sobald sie gezeichnet ist */
+.hero-relief {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1200ms ease;
+}
+
+.hero.hat-relief .hero-relief {
+  opacity: 1;
+}
+
+/* opacity statt visibility/display, damit der Browser das Video weiter dekodiert */
+.hero.hat-tiefe .hero-video {
+  opacity: 0;
+}
+
+.hero.hat-tiefe::after {
+  content: none;
+}
+
+html.fade-sections #content > section.hero[id]:not(.is-current) {
+  opacity: 1;
+}
+
+/* Ohne Linie unten */
+.hero {
+  border-bottom: 0;
+}
+
+.hero-portrait,
+.hero::after {
+  display: none;
+}
+
+/* Die Regeln oben blenden die Medien auf dem Handy aus */
+.hero-media {
+  display: block;
+  background: #0b0a09;
+}
+
+/* Türkisfilter: ::before entsättigt und färbt (Helligkeit bleibt, Scheinwerfer bleiben hell), ::after hebt die Schatten ins Türkis */
+.hero-media::before,
+.hero-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--color-blue);
+  mix-blend-mode: color;
+  opacity: 0.6;
+}
+
+.hero-media::after {
+  mix-blend-mode: screen;
+  opacity: 0.28;
+}
+
+/* Tiefen-Parallax: --tiefe-x/y (-1 bis 1) setzt init_hero_tiefe in index.html. Über transform,
+   weil translate/scale den Intro-Animationen gehören. scale am Foto verdeckt die Ränder beim Verschieben.
+   Der Hintergrund (Gips-Relief) bleibt stehen, nur Porträt und Wortmarke bewegen sich. */
+.hero-media {
+  animation: hero-fokus 1800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-portrait-image {
+  scale: 1.05;
+  transform: translate(calc(var(--tiefe-x, 0) * 1.5%), calc(var(--tiefe-y, 0) * 1.5%));
+  animation: hero-zoom 1600ms cubic-bezier(0.22, 1, 0.36, 1) 250ms both;
+}
+
+.hero-title {
+  transform: translate(calc(var(--tiefe-x, 0) * 1.4rem), calc(var(--tiefe-y, 0) * 0.9rem));
+  animation: hero-auftauchen 1200ms cubic-bezier(0.22, 1, 0.36, 1) 900ms both;
+}
+
+/* Hero-Intro beim Laden: "Schärfe ziehen" wie bei der Kamera, das Porträt öffnet sich wie eine Blende,
+   Wortmarke und danach Buttons + Text (gleichzeitig) kommen aus der Unschärfe, ohne Bewegung. */
+.hero-portrait {
+  animation: hero-blende 1300ms cubic-bezier(0.76, 0, 0.24, 1) 250ms both;
+}
+
+.hero-actions > *,
+.hero-intro {
+  animation: hero-einblenden 1000ms cubic-bezier(0.22, 1, 0.36, 1) 2300ms both;
+}
+
+@keyframes hero-fokus {
+  from { filter: blur(28px) brightness(0.5); scale: 1.3; }
+}
+
+@keyframes hero-blende {
+  from { clip-path: circle(0% at 50% 50%); }
+  to { clip-path: circle(75% at 50% 50%); }
+}
+
+@keyframes hero-zoom {
+  from { scale: 1.3; }
+}
+
+@keyframes hero-auftauchen {
+  from { opacity: 0; filter: blur(18px); scale: 1.06; }
+}
+
+@keyframes hero-einblenden {
+  from { opacity: 0; filter: blur(10px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-media,
+  .hero-portrait,
+  .hero-portrait-image,
+  .hero-title,
+  .hero-actions > *,
+  .hero-intro {
+    animation: none;
+  }
+
+  .hero-media,
+  .hero-portrait-image,
+  .hero-title {
+    transform: none;
+  }
+}
+
+/* Überschriften einheitlich in Gespenst, auch die Akzentwörter (Farbe bleibt) */
+h2 .font-baskerville {
+  font: inherit;
+}
+
+/* Sound-Überschrift komplett im Blau, auch "Hip-Hop." */
+.sound h2 .font-baskerville {
+  color: inherit;
+}
+
+/* Sound und Trio: rechts nur noch ein kurzer Absatz (kein Serif-Zitat), daher schmalere Spalte.
+   Die Headline richtet sich nach ihrer Spalte (cqi), so bleibt "Eine Klangsprache." immer eine Zeile:
+   in Gespenst Black ist sie ~8,4 em breit, 11.5cqi × 8,4 ≈ 97 % der Spalte */
+@media (min-width: 801px) {
+  /* Headline und Absatz auf gemeinsamer Mitte, wie im Events-Kopf */
+  .sound-heading,
+  .band-intro {
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+    align-items: center;
+  }
+}
+
+.sound-heading > div:first-child,
+.band-intro > div:first-child {
+  container-type: inline-size;
+}
+
+.sound-heading > div:last-child,
+.band-intro > div:last-child {
+  width: 100%;
+}
+
+.sound-heading h2,
+.band-intro h2 {
+  max-width: none;
+  font-size: min(var(--font-large), 11.5cqi);
+}
+
+.band-title-line {
+  white-space: nowrap;
+}
+
+/* Danke-Überschrift nach dem Absenden: common.js setzt Baskervville inline, daher !important */
+.booking-success-message h3 {
+  font-family: var(--font-display) !important;
+  font-style: normal !important;
+  font-weight: 900;
+}
+
+/* Einheitliche Laufweite für alle Headlines (die Regeln oben ziehen sie enger) */
+.home main :is(h1, h2, h3) {
+  letter-spacing: -0.03em;
+}
+
+/* Schmales Zweispalten-Layout: "Klangsprache." würde sonst in die Textspalte ragen */
+@media (min-width: 801px) and (max-width: 1100px) {
+  .sound h2,
+  .band h2,
+  .booking-content h2 {
+    font-size: 7.5vw;
+  }
+
+  .sound-heading h2,
+  .band-intro h2 {
+    font-size: min(7.5vw, 11.5cqi);
+  }
+}
+
+/* Ohne die enge Laufweite braucht "Klangsprache." mobil eine kleinere Schrift */
+@media (max-width: 520px) {
+  .sound h2,
+  .band h2,
+  .booking-content h2 {
+    font-size: clamp(2.4rem, 12.5vw, 4.4rem);
+  }
+
+  .sound-heading h2,
+  .band-intro h2 {
+    font-size: min(clamp(2.4rem, 12.5vw, 4.4rem), 11.5cqi);
+  }
+}
+
+/* "Euer Abend, / unsere Musik." in genau zwei Zeilen: die 9ch-Grenze von oben würde "unsere Musik." umbrechen */
+.booking-content h2 {
+  max-width: none;
+}
+
+/* Abstand nach oben galt der entfernten Eyebrow */
+.sound h2,
+.events h2,
+.band h2,
+.booking-content h2 {
+  margin-top: 0;
+}
+
+/* Booking-Formular: schwebende Labels statt Label + Platzhalter – pro Feld ist immer nur ein Text sichtbar */
+.booking-form .booking-form-group {
+  position: relative;
+  gap: 0;
+}
+
+.booking-form .booking-form-control {
+  padding: 1.5rem 0.9rem 0.55rem;
+  border-color: rgba(23, 23, 20, 0.45);
+  font-size: 1rem; /* 16px verhindert Auto-Zoom auf iOS */
+  line-height: 1.25;
+}
+
+.booking-form .booking-form-control:hover {
+  border-color: var(--color-ink);
+}
+
+.booking-form .booking-form-control::placeholder {
+  color: transparent;
+}
+
+.booking-form .booking-form-group label {
+  position: absolute;
+  top: 1.05rem;
+  left: calc(0.9rem + 1px);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.25;
+  text-transform: none;
+  letter-spacing: normal;
+  color: rgba(23, 23, 20, 0.65);
+  pointer-events: none;
+  transform-origin: left top;
+  transition: transform 160ms ease, color 160ms ease;
+}
+
+.booking-form .booking-form-group label small {
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+
+.booking-form .booking-form-control:focus + label,
+.booking-form .booking-form-control:not(:placeholder-shown) + label {
+  transform: translateY(-0.62rem) scale(0.75);
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.booking-form .booking-form-control:user-invalid {
+  border-color: #8f1d14;
+  box-shadow: inset 0 0 0 1px #8f1d14;
+}
+
+.booking-form textarea.booking-form-control {
+  min-height: 7.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booking-form .booking-form-group label {
+    transition: none;
+  }
+}
+
+/* Handgezeichnete Rahmen (media/frames) statt der geraden Borders, außer in der Booking-Section.
+   Das Element selbst ist durchsichtig. Eine Datei pro Rahmen: Fläche weiß, Striche schwarz darüber.
+   ::before (oben) nimmt nur das Weiße (Luminanz), also die Fläche ohne Striche, in --frame-bg.
+   ::after (darunter) nimmt die ganze Form in der Textfarbe und ist nur in den Strichen zu sehen; so fällt keine Füllfarbe neben die Linien.
+   Die SVGs sind so beschnitten, dass das gezeichnete Rechteck auf der Elementkante liegt; die Überstände haben rundum 30 % Platz. */
+@property --frame-bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+:is(.button-link, .hero-intro, .ticket-box, .member-desc, .blitz-badge, .upcoming-box):not(.booking *, .upcoming-tickets__buttons *) {
+  isolation: isolate;
+  border-color: transparent;
+  box-shadow: none;
+  /* Farbe kommt nur aus --frame-bg; !important, weil die alten Hover-Regeln sonst wieder ein Rechteck malen */
+  background: transparent !important;
+  transition: --frame-bg 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+:is(.button-link, .ticket-box, .blitz-badge, .upcoming-box):not(.booking *, .upcoming-tickets__buttons *) {
+  position: relative;
+}
+
+:is(.button-link, .hero-intro, .ticket-box, .member-desc, .blitz-badge, .upcoming-box):not(.booking *, .upcoming-tickets__buttons *)::before,
+:is(.button-link, .hero-intro, .ticket-box, .member-desc, .blitz-badge, .upcoming-box):not(.booking *, .upcoming-tickets__buttons *)::after {
+  position: absolute;
+  inset: -30%;
+  pointer-events: none;
+  mask: var(--frame) center / 100% 100% no-repeat;
+  content: "";
+}
+
+:is(.button-link, .hero-intro, .ticket-box, .member-desc, .blitz-badge, .upcoming-box):not(.booking *, .upcoming-tickets__buttons *)::before {
+  z-index: -1;
+  mask-mode: luminance;
+  background: var(--frame-bg);
+}
+
+:is(.button-link, .hero-intro, .ticket-box, .member-desc, .blitz-badge, .upcoming-box):not(.booking *, .upcoming-tickets__buttons *)::after {
+  z-index: -2;
+  background: var(--frame-color, currentColor);
+}
+
+/* Flächenfarben (vorher background der Elemente) */
+.hero-actions .button-link { --frame-bg: var(--color-cream); }
+.hero-intro,
+.member-desc { --frame-bg: var(--color-blue); }
+.upcoming-box { --frame-bg: var(--color-paper); }
+.blitz-badge {
+  --frame-bg: var(--color-yellow);
+  --frame-color: var(--color-ink);
+
+  animation-name: frame-blitz-flash;
+}
+
+@media (hover: hover) {
+  .hero-actions .button-link:hover { --frame-bg: var(--color-orange); }
+  .ticket-box:hover { --frame-bg: var(--color-paper); }
+}
+
+/* Wie blitz-flash oben, nur auf die Fläche statt auf background-color */
+@keyframes frame-blitz-flash {
+  0%, 62%, 74%, 100% {
+    --frame-bg: var(--color-yellow);
+    color: var(--color-ink);
+  }
+  64%, 70% {
+    --frame-bg: var(--color-ink);
+    color: var(--color-yellow);
+  }
+  67% {
+    --frame-bg: var(--color-paper);
+    color: var(--color-ink);
+  }
+}
+
+/* Feste Zuordnung, ein Eintrag pro Element in Seitenreihenfolge. Nebeneinander nie derselbe Rahmen. */
+
+/* Hero */
+.hero-actions .button-link:first-child {
+  --frame: url("../media/frames/frame-6.svg?v=3");
+}
+
+.hero-actions .button-link:last-child {
+  --frame: url("../media/frames/frame-2.svg?v=3");
+}
+
+.hero-intro {
+  --frame: url("../media/frames/frame-4.svg?v=3");
+}
+
+/* Live-Events */
+.blitz-badge {
+  --frame: url("../media/frames/frame-1.svg?v=3");
+}
+
+.upcoming-box {
+  --frame: url("../media/frames/frame-3.svg?v=3");
+}
+
+/* Das Trio */
+.member-card--1 .member-desc {
+  --frame: url("../media/frames/frame-2.svg?v=3");
+}
+
+.member-card--2 .member-desc {
+  --frame: url("../media/frames/frame-6.svg?v=3");
+}
+
+.member-card--3 .member-desc {
+  --frame: url("../media/frames/frame-4.svg?v=3");
+}
+
+/* Mobil: mehr Luft zwischen Hero-Text und Buttons, sonst kreuzen sich die überstehenden Linien */
+@media (max-width: 800px) {
+  .hero-intro {
+    bottom: 5.75rem;
+  }
+}
+
+@media (max-width: 340px) {
+  .hero-intro {
+    bottom: 9rem;
+  }
+}
+
+/* Etwas mehr Luft, damit sich die überstehenden Linien der Ticket-Boxen nicht kreuzen */
+.upcoming-tickets__actions {
+  gap: 1.75rem;
+}
+
+/* Kein Einblenden beim Laden: Seite steht sofort (überschreibt is-loading aus general.css) */
+.js body.is-loading #content {
+  opacity: 1;
+}
+
+/* Booking-Bild bekommt oben dieselbe Linie wie links */
+.booking-image {
+  border-top: 1px solid var(--color-ink);
+}
+
+/* Liedauswahl endet mit ihrem Inhalt, statt auf Videohöhe gestreckt zu werden */
+.player-panel {
+  align-self: start;
+}
+
+/* Events-Kopf wie Sound und Trio: links Headline, rechts kurzer Absatz */
+.events-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+  gap: clamp(3rem, 7vw, 8rem);
+  align-items: center;
+}
+
+.events-heading p {
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 800px) {
+  .events-heading {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Konzerte: volle Flyer überlappen sich wie ein ausgelegter Fächer, der aktive kommt nach vorn */
+.past-shelf {
+  --shelf-h: clamp(20rem, 44vw, 32rem);
+
+  display: flex;
+  justify-content: safe center; /* safe: bei vielen Flyern bleibt der Anfang scrollbar */
+  align-items: center;
+  margin: 0;
+  padding: 2.5rem 1rem 3rem; /* Luft für Drehung, Anheben und Schatten */
+  list-style: none;
+  perspective: 1600px;
+  overflow-x: auto;
+}
+
+.past-show {
+  --tilt: -4deg;
+  --turn: 6deg;
+  --lift: 0rem;
+
+  position: relative;
+  flex: none;
+  transform: translateY(var(--lift)) rotateY(var(--turn)) rotate(var(--tilt));
+  transition: transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.past-show + .past-show {
+  margin-left: calc(var(--shelf-h) * -0.17);
+}
+
+/* Jeder Flyer liegt etwas anders */
+.past-show:nth-child(3n + 2) { --tilt: 3deg; --turn: -6deg; --lift: 1rem; }
+.past-show:nth-child(3n + 3) { --tilt: -1.5deg; --turn: 5deg; --lift: -0.6rem; }
+
+.past-show:not(.is-open):hover {
+  --lift: -0.8rem;
+}
+
+.past-show.is-open {
+  --tilt: -1deg;
+  --turn: 0deg;
+  --lift: -0.4rem;
+
+  z-index: 5;
+  transform: translateY(var(--lift)) rotate(var(--tilt)) scale(1.06);
+}
+
+.past-show button {
+  display: block;
+  padding: 0;
+  border: 2px solid var(--color-ink);
+  background: var(--color-ink);
+  cursor: pointer;
+}
+
+.past-show button:focus-visible {
+  outline: 3px solid var(--color-paper);
+  outline-offset: 4px;
+}
+
+.past-show img {
+  /* Höhe fest, Breite aus dem Seitenverhältnis: nichts wird beschnitten */
+  display: block;
+  width: auto;
+  height: var(--shelf-h);
+  filter: saturate(0.35) brightness(0.75);
+  transition: filter 600ms ease;
+}
+
+.past-show.is-open img {
+  filter: none;
+}
+
+/* Upcoming Event: Fächer + Kasten als Paar mittig; Upcoming-Infos und Rückblicke teilen sich die rechte Zelle */
+@media (min-width: 801px) {
+  .upcoming-event {
+    grid-template-columns: auto minmax(0, 30rem);
+    justify-content: center;
+  }
+
+  .upcoming-event [data-panel] {
+    grid-area: 1 / 2;
+  }
+}
+
+/* Alle Kästen liegen übereinander in einer Zelle: die höchste bestimmt die Höhe, beim Wechsel springt nichts */
+@media (max-width: 800px) {
+  .upcoming-event [data-panel] {
+    grid-area: 2 / 1;
+  }
+}
+
+.upcoming-event [data-panel] {
+  transition: opacity 250ms ease, visibility 250ms;
+}
+
+.upcoming-event [data-panel][inert] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.event-recap__titel {
+  margin-bottom: 1.25rem;
+  font-size: clamp(1.15rem, 0.9rem + 1vw, 1.8rem);
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.event-recap__titel small {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.event-recap__video {
+  border: 2px solid var(--color-ink);
+  background: var(--color-ink);
+}
+
+.event-recap__bilder {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-recap__bilder img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 2px solid var(--color-ink);
+}
+
+
+/* Upcoming Event: Infos + Tickets in einem handgezeichneten Kasten, so breit wie der Inhalt */
+.upcoming-box {
+  width: fit-content;
+  max-width: 100%;
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.upcoming-facts {
+  display: grid;
+  gap: 1.1rem;
+  margin: 0;
+}
+
+.upcoming-fact {
+  display: flex;
+  gap: 0.9rem;
+  align-items: flex-start;
+}
+
+.upcoming-fact dt svg {
+  width: 1.6rem;
+  height: 1.6rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.upcoming-fact dd {
+  margin: 0;
+  font-size: clamp(1rem, 0.9rem + 0.3vw, 1.2rem);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.upcoming-fact small {
+  display: block;
+  color: rgba(23, 23, 20, 0.72);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.upcoming-tickets__buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+}
+
+/* Adresse/Nummer in normaler Schreibweise und markierbar */
+.button-link__value {
+  text-transform: none;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+/* Mail ist der Hauptweg: im Orange der Seite hervorgehoben */
+.upcoming-tickets__buttons .button-link--primary {
+  border-color: var(--color-ink);
+  background: var(--color-orange);
+  color: var(--color-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .past-show,
+  .past-show img {
+    transition: none;
+  }
+}
+
+/* Upcoming-Flyer im selben Look wie die vergangenen Konzerte: schräg, mit Rahmen */
+.upcoming-flyer img {
+  display: block;
+  border: 2px solid var(--color-ink);
+  transform: rotate(-2.5deg);
+}
+
+/* Telefon für Tickets: blau hinterlegt */
+.upcoming-tickets__buttons .button-link--phone:not(:hover) {
+  border-color: var(--color-ink);
+  background: var(--color-blue);
+}
+
+/* Icons in Buttons (Tickets, Booking), rechts an der Stelle des Pfeils */
+.button-link__icon {
+  flex: none;
+  width: 1.75em;
+  height: 1.75em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Handy: Badge und Kasten mittig, mit Luft links/rechts (auch für die überstehenden Rahmenlinien); Text ebenso eingerückt */
+@media (max-width: 800px) {
+  .upcoming-details {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .upcoming-box {
+    max-width: calc(100% - 2.5rem);
+  }
+
+  .event-recap .upcoming-box {
+    margin-inline: auto;
+  }
+}
+
+/* Sound: links ein großes Video, rechts die anderen vier als kleine Frames untereinander, vor und nach dem Abspielen gleich.
+   Ein Klick tauscht die Plätze (data-platz, index.html) und holt den Player in die Kachel. Absolut positioniert, damit alles gleitet.
+   Maße in cqw (= Prozent der Breite von .player-layout). Klein = ein Viertel von groß und drei Abstände = Höhe der Leiste:
+   so schließt die Spalte oben und unten bündig mit dem Video samt Leiste ab */
+.sound .player-layout {
+  display: block;
+  container-type: inline-size;
+}
+
+.sound .sound-video-stack {
+  display: none;
+}
+
+.video-feld {
+  --gleiten: cubic-bezier(0.5, 0, 0.2, 1);
+  --leiste: 3.25rem;
+  --schritt: calc(11.025cqw + var(--leiste) / 3);
+
+  position: relative;
+  height: calc(44.1cqw + var(--leiste));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.video-kachel {
+  position: absolute;
+  left: 80.4cqw;
+  width: 19.6cqw;
+  transition: left 800ms var(--gleiten), top 800ms var(--gleiten), width 800ms var(--gleiten);
+}
+
+.video-kachel[data-platz="1"] { top: 0; }
+.video-kachel[data-platz="2"] { top: var(--schritt); }
+.video-kachel[data-platz="3"] { top: calc(var(--schritt) * 2); }
+.video-kachel[data-platz="4"] { top: calc(var(--schritt) * 3); }
+/* z-index über dem Hover (2): beim Tauschen gleitet das neue Video über das kleiner werdende, auch wenn die Maus auf dem alten liegt */
+.video-kachel[data-platz="gross"] { z-index: 3; left: 0; top: 0; width: 78.4cqw; }
+
+.video-kachel__knopf {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.video-kachel__knopf img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 1px solid var(--color-ink);
+  box-shadow: 0 0.6rem 1.4rem rgba(23, 23, 20, 0.18);
+  transition: box-shadow 400ms ease, opacity 400ms ease;
+}
+
+/* Hover: die kleine Kachel kommt nach vorn und wird größer, die große bleibt gerade stehen; die anderen treten etwas zurück */
+@media (hover: hover) {
+  .video-kachel:has(> .video-kachel__knopf:hover) {
+    z-index: 2;
+  }
+
+  .video-kachel:not([data-platz="gross"]) > .video-kachel__knopf:hover {
+    transform: perspective(800px) rotateX(var(--kx, 0deg)) rotateY(var(--ky, 0deg)) scale(1.1); /* --kx/--ky aus motion.js */
+  }
+
+  .video-kachel__knopf:hover img {
+    box-shadow: 0 1.6rem 3rem rgba(23, 23, 20, 0.32);
+  }
+
+  .video-feld:has(.video-kachel__knopf:hover) .video-kachel__knopf:not(:hover) img {
+    opacity: 0.55;
+  }
+}
+
+/* Läuft ein Video (Kachel offen), treten die übrigen genauso zurück; nur die unterm Cursor wird wieder hell */
+.video-feld:has(.is-open) .video-kachel__knopf:not(:hover) img {
+  opacity: 0.55;
+}
+
+.video-kachel__knopf:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 4px;
+}
+
+/* Klein: Titel im Bild auf dunklem Verlauf. Groß: Leiste unter dem Bild wie beim Player, damit beim Abspielen nichts springt */
+.video-kachel__titel {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 1.4rem 0.6rem 0.4rem;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+  color: var(--color-paper);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.video-kachel[data-platz="gross"] .video-kachel__titel {
+  position: static;
+  display: flex;
+  align-items: center;
+  height: var(--leiste);
+  padding: 0 1rem;
+  background: #000;
+  font-size: 1rem;
+}
+
+.video-kachel.is-open .video-kachel__knopf {
+  display: none;
+}
+
+/* Black Orpheus hat oben und links einen schwarzen Rand im Video: etwas größer, der Rand läuft oben links aus dem Bild */
+#session-player:has(> source[src*="black-orpheus"]) {
+  scale: 1.03;
+  transform-origin: 100% 100%;
+}
+
+/* Kein Play-Knopf auf dem Video: unsichtbare Fläche zum Starten, der Cursor zeigt den Knopf */
+:is(#sound, .event-recap) .video-wrapper .video-start-button {
+  inset: 0 0 3.25rem;
+  width: auto;
+  transform: none;
+  border-radius: 0;
+  opacity: 0;
+}
+
+:is(#sound, .event-recap) .video-wrapper .video-start-button:focus-visible {
+  opacity: 1;
+  background: none;
+  outline: 3px solid var(--color-orange);
+  outline-offset: -3px;
+}
+
+/* Leiste wie in Live: die ganze Fläche ist der Fortschritt und füllt sich orange, der Titel steht darauf.
+   Rechts die Lautstärke im selben Stil, daneben Vollbild. Play/Pause zeigt der Cursor, darum kein Knopf.
+   Nach ein paar Sekunden ohne Bewegung bleibt nur der Titel (is-hidden setzt common.js) */
+:is(#sound, .event-recap) .video-wrapper :is(.play-pause-btn, .time-display) {
+  display: none;
+}
+
+:is(#sound, .event-recap) .video-wrapper .custom-video-controls {
+  gap: 1px;
+  padding: 0;
+  background: #000;
+}
+
+:is(#sound, .event-recap) .video-wrapper:not(:fullscreen) .custom-video-controls {
+  transform: none;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+:is(#sound, .event-recap) .video-wrapper .custom-video-controls > :not(.video-titel) {
+  transition: opacity 350ms ease, visibility 0s;
+}
+
+:is(#sound, .event-recap) .video-wrapper:not(:fullscreen) :is(.custom-video-controls.is-hidden, :not(.has-started) > * > .custom-video-controls) > :not(.video-titel) {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 350ms ease, visibility 0s 350ms;
+}
+
+/* Vollbild: Leiste so flach wie im Fenster */
+:is(#sound, .event-recap) .video-wrapper:fullscreen :is(.video-controls-slot, .custom-video-controls) {
+  height: 3.25rem;
+  min-height: 0;
+}
+
+/* Blendet die Leiste aus (common.js: is-hidden), geht der Cursor mit, im Fenster wie im Vollbild.
+   Nur bei pausiertem Video (is-play) bleibt er, damit man sieht, wo man starten kann */
+html:has(.video-wrapper:hover .custom-video-controls.is-hidden) .custom-cursor:not(.is-play) {
+  opacity: 0;
+}
+
+.video-titel {
+  position: absolute;
+  top: 50%;
+  left: 1rem;
+  z-index: 3;
+  translate: 0 -50%;
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Fortschritt und Lautstärke: orange getönte Fläche, die Füllung wächst von links; das unsichtbare Range-Feld deckt alles ab */
+:is(#sound, .event-recap) .video-wrapper :is(.fullscreen-progress, .volume-container) {
+  position: relative;
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  gap: 0;
+  margin: 0;
+  background: rgba(198, 83, 28, 0.18);
+}
+
+:is(#sound, .event-recap) .video-wrapper .fullscreen-progress {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Lautstärke: zu nur der Lautsprecher; Hover/Klick klappt den Regler auf (is-open, motion.js), nach kurzer Ruhe wieder zu */
+/* Zu so quadratisch wie der Vollbild-Knopf. Selektor mit .custom-video-controls, sonst gewinnt die Ein-/Ausblend-Transition der Leiste und die Breite springt */
+:is(#sound, .event-recap) .video-wrapper .custom-video-controls > .volume-container {
+  flex: 0 0 3.25rem;
+  transition: flex-basis 500ms cubic-bezier(0.22, 1, 0.36, 1), background-color 400ms ease, opacity 350ms ease, visibility 0s;
+}
+
+:is(#sound, .event-recap) .video-wrapper .custom-video-controls > .volume-container.is-open {
+  background-color: rgba(198, 83, 28, 0.3);
+}
+
+:is(#sound, .event-recap) .video-wrapper .volume-container:not(.is-open) .volume-slider-wrapper {
+  opacity: 0;
+  pointer-events: none;
+}
+
+:is(#sound, .event-recap) .video-wrapper .volume-slider-wrapper {
+  transition: opacity 400ms ease 100ms;
+}
+
+/* Am Handy regelt das Gerät die Lautstärke: dort bleibt nur der Stumm-Knopf */
+@media (min-width: 801px) {
+  :is(#sound, .event-recap) .video-wrapper .custom-video-controls > .volume-container.is-open { flex-basis: 7rem; }
+}
+
+:is(#sound, .event-recap) .video-wrapper :is(.fullscreen-progress, .volume-container) .slider-wrapper {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+}
+
+:is(#sound, .event-recap) .video-wrapper :is(.fullscreen-progress, .volume-container) .slider-track-fill {
+  border-radius: 0;
+  background: var(--color-orange);
+}
+
+:is(#sound, .event-recap) .video-wrapper :is(.fullscreen-progress-slider, .volume-slider) {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  opacity: 0;
+}
+
+:is(#sound, .event-recap) .video-wrapper :is(.fullscreen-progress, .volume-container):has(input:focus-visible) {
+  outline: 2px solid var(--color-paper);
+  outline-offset: -2px;
+}
+
+/* Lautsprecher liegt über dem Regler: Klick darauf schaltet stumm, daneben stellt man die Lautstärke */
+:is(#sound, .event-recap) .video-wrapper .mute-btn {
+  position: relative;
+  z-index: 3;
+  width: 3.25rem;
+  height: 100%;
+}
+
+:is(#sound, .event-recap) .video-wrapper .fullscreen-btn {
+  align-self: stretch;
+  background: rgba(198, 83, 28, 0.18);
+  width: 3.25rem;
+  height: auto;
+}
+
+/* Instagram als Knopf unter den Kacheln, wie die Ticket-Knöpfe */
+.sound-instagram {
+  width: fit-content;
+  margin: clamp(2rem, 4vw, 3rem) auto 0;
+}
+
+/* Handy: großes Video über die ganze Breite, die anderen vier als 2 × 2 darunter */
+@media (max-width: 800px) {
+  .video-feld {
+    --unten: calc(56.25cqw + var(--leiste) + 3cqw);
+    height: calc(var(--unten) + 57.5625cqw);
+  }
+
+  .video-kachel { left: 0; width: 48.5cqw; }
+  .video-kachel:is([data-platz="2"], [data-platz="4"]) { left: 51.5cqw; }
+  .video-kachel:is([data-platz="1"], [data-platz="2"]) { top: var(--unten); }
+  .video-kachel:is([data-platz="3"], [data-platz="4"]) { top: calc(var(--unten) + 30.28cqw); }
+  .video-kachel[data-platz="gross"] { width: 100cqw; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .video-kachel { transition: none; }
+}
+
+/* ===== Bewegung: Micro-Interactions der Vorschau (JS-Teil in motion.js) ===== */
+
+/* Cursor: ein System. Grundform ist der Punkt (common.js); wo etwas passiert, wird er zur orangen Blase mit Symbol:
+   Play/Pause über Videos, Verschieben über Polaroids, Pfeil über Links und Knöpfen. Über Text und Feldern ein Strich.
+   Zentriert per translate, damit Dehnen/Drehen (motion.js) um die Mitte passiert. */
+.custom-cursor {
+  transform: none;
+  translate: -50% -50%;
+  rotate: var(--richtung, 0deg);
+  scale: calc(var(--druck, 1) * var(--sx, 1)) calc(var(--druck, 1) * var(--sy, 1));
+}
+
+/* Als Strich (Text, Felder): nicht dehnen und drehen, nur beim Klicken drücken. Eine Blase hat Vorrang
+   (common.js setzt is-text z. B. auch über dem Video in der Kachel), sonst passte die Rückrechnung am Symbol nicht */
+.custom-cursor:is(.is-text, .is-feld):not(.is-play, .is-pause, .is-ziehen, .is-link) {
+  rotate: none;
+  scale: var(--druck, 1);
+}
+
+.custom-cursor.is-feld {
+  width: 0.5rem;
+  height: 1.65rem;
+  border-radius: 0.1rem;
+}
+
+.custom-cursor:is(.is-play, .is-pause, .is-ziehen, .is-link) {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: var(--color-orange);
+}
+
+/* Symbol auf eigener Ebene, die Dehnen und Drehen der Blase genau zurücknimmt: die Blase verformt sich, das Symbol bleibt ruhig */
+.custom-cursor:is(.is-play, .is-pause, .is-ziehen, .is-link)::after {
+  position: absolute;
+  inset: 0;
+  background: var(--symbol) center / 55% no-repeat;
+  transform: scale(calc(1 / var(--sx, 1)), calc(1 / var(--sy, 1))) rotate(calc(-1 * var(--richtung, 0deg)));
+  content: "";
+}
+
+/* Über Videos groß: dort verdeckt die Blase nichts, was man lesen muss */
+.custom-cursor:is(.is-play, .is-pause) {
+  width: 4.5rem;
+  height: 4.5rem;
+  border: 0;
+}
+
+.custom-cursor:is(.is-play, .is-pause)::after {
+  background-size: 45%;
+}
+
+.custom-cursor.is-play {
+  --symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E");
+}
+
+.custom-cursor.is-pause {
+  --symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.5 5h4v14h-4zM13.5 5h4v14h-4z'/%3E%3C/svg%3E");
+}
+
+.custom-cursor.is-ziehen {
+  --symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l3.5 3.5H13V11h5.5V8.5L22 12l-3.5 3.5V13H13v5.5h2.5L12 22l-3.5-3.5H11V13H5.5v2.5L2 12l3.5-3.5V11H11V5.5H8.5z'/%3E%3C/svg%3E");
+}
+
+/* Links und Knöpfe: Pfeil wie in den Knöpfen der Seite */
+.custom-cursor.is-link {
+  --symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 17 17 7M9 7h8v8' fill='none' stroke='%23000' stroke-width='2.4'/%3E%3C/svg%3E");
+}
+
+/* Video-Kacheln: Titel atmet beim Hover etwas auf */
+.video-kachel__titel {
+  transition: letter-spacing 300ms ease;
+}
+
+@media (hover: hover) {
+  .video-kachel__knopf:hover .video-kachel__titel {
+    letter-spacing: 0.05em;
+  }
+}
+
+/* Scrollen (nur wo scroll-getriebene Animationen gehen). Benannte Timelines, weil overflow: hidden (Hero, Booking-Bild)
+   bzw. overflow-x (Flyer-Fächer) selbst Scroll-Container sind und view() sonst an denen hinge. */
+@supports (animation-timeline: view()) {
+  @keyframes treiben {
+    from { translate: 0 var(--treiben); }
+    to { translate: 0 calc(var(--treiben) * -1); }
+  }
+
+  @keyframes weg {
+    to { translate: 0 var(--weg); }
+  }
+
+  /* Hero beim Rausscrollen in Tiefe: Video bleibt am meisten zurück, Porträt etwas, die Wortmarke eilt voraus.
+     Erste Animation = Intro wie oben, unverändert */
+  .hero {
+    view-timeline: --hero block;
+  }
+
+  /* Die Hero blendet erst spät aus: ab gut der Hälfte weggescrollt, bis dahin bleibt die harte Kante.
+     Darunter liegt schon das Grau der Sound-Section (fade-sections.js) */
+  @keyframes hero-aus {
+    to { opacity: 0; }
+  }
+
+  .hero {
+    animation: hero-aus linear both;
+    animation-timeline: --hero;
+    animation-range: exit 55% exit 85%;
+  }
+
+  .hero-media {
+    --weg: 35vh;
+    animation: hero-fokus 1800ms cubic-bezier(0.22, 1, 0.36, 1) both, weg linear both;
+    animation-timeline: auto, --hero;
+    animation-range: normal, exit;
+  }
+
+  .hero-portrait {
+    --weg: 15vh;
+    animation: hero-blende 1300ms cubic-bezier(0.76, 0, 0.24, 1) 250ms both, weg linear both;
+    animation-timeline: auto, --hero;
+    animation-range: normal, exit;
+  }
+
+  .hero-title {
+    --weg: -20vh;
+    animation: hero-auftauchen 1200ms cubic-bezier(0.22, 1, 0.36, 1) 900ms both, weg linear both;
+    animation-timeline: auto, --hero;
+    animation-range: normal, exit;
+  }
+
+  /* Flyer-Fächer: liegt erst als Stapel und fächert sich beim Reinscrollen auf */
+  @keyframes faecher-auf {
+    from { translate: -55% 0.5rem; rotate: -7deg; }
+  }
+
+  .past-shelf {
+    view-timeline: --faecher block;
+  }
+
+  .past-show + .past-show {
+    animation: faecher-auf linear both;
+    animation-timeline: --faecher;
+    animation-range: entry 25% cover 45%;
+  }
+
+  /* Booking-Bild gleitet im Rahmen */
+  .booking-image {
+    view-timeline: --buchbild block;
+  }
+
+  .booking-image img {
+    --treiben: -4%;
+    scale: 1.1;
+    animation: treiben linear both;
+    animation-timeline: --buchbild;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js body.home [data-reveal]:not(.member-card) {
+    transition: none;
+  }
+
+  .hero-media,
+  .hero-portrait,
+  .hero-title,
+  .past-show,
+  .booking-image img,
+  .button-link:hover :is(.button-link__arrow, .button-link__icon) {
+    animation: none !important;
+  }
+}
