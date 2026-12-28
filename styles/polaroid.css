@@ -1,0 +1,131 @@
+/* Nur vorschau.html, nach vorschau.css laden. Die Startseite zeigt die Trio-Karten aus home.css mit gezeichneten Rahmen. */
+/* Das Trio: alle drei als echte Polaroids (Format 600: 88 × 107 mm, Bild 79 × 79, unten breiter Rand mit den Infos).
+   Liegt schräg; am PC per Maus verschiebbar (polaroid.js setzt --dx/--dy).
+   rotate/translate statt transform, weil [data-reveal] transform für das Einblenden braucht */
+.members-staggered .member-card {
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: 88 / 107;
+  padding: 6.8% 5.1% 0;
+  /* Leicht gewölbtes Papier: Licht in der Mitte, Ränder etwas dunkler */
+  background:
+    radial-gradient(130% 95% at 38% 28%, rgba(255, 255, 255, 0.75), transparent 62%),
+    linear-gradient(to right, rgba(60, 50, 30, 0.07), transparent 14% 86%, rgba(60, 50, 30, 0.09)),
+    linear-gradient(to bottom, rgba(60, 50, 30, 0.04), transparent 10% 90%, rgba(60, 50, 30, 0.08)),
+    #f1ede4;
+  box-shadow:
+    0 1px 1px rgba(23, 23, 20, 0.18),
+    0 0.6rem 1.4rem rgba(23, 23, 20, 0.2),
+    0 1.6rem 3rem rgba(23, 23, 20, 0.1);
+  rotate: var(--kipp);
+  translate: var(--dx, 0) var(--dy, 0);
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none; /* langes Drücken hebt das Polaroid an (polaroid.js) */
+  touch-action: pan-y;
+  z-index: 3;
+  transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 700ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    rotate 250ms ease, scale 250ms ease, box-shadow 250ms ease;
+}
+
+/* Angehoben beim Ziehen */
+.members-staggered .member-card.is-gegriffen {
+  cursor: grabbing;
+  rotate: calc(var(--kipp) * 0.4);
+  scale: 1.04;
+  z-index: 5;
+  transition: transform 200ms ease-out, rotate 250ms ease, scale 250ms ease, box-shadow 250ms ease;
+  box-shadow:
+    0 1px 1px rgba(23, 23, 20, 0.14),
+    0 1.4rem 2.6rem rgba(23, 23, 20, 0.24),
+    0 3rem 5rem rgba(23, 23, 20, 0.14);
+}
+
+.members-staggered .member-card .member-image {
+  flex: none;
+  aspect-ratio: 1;
+  border: 0;
+  background: #1a1a17;
+  outline: 1px solid rgba(0, 0, 0, 0.12); /* Kante der Bildschicht */
+}
+
+/* Glänzende Bildschicht: Reflex wandert mit der Maus (polaroid.js setzt --gx/--gy), Ränder leicht eingelassen */
+.members-staggered .member-card .member-image::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  background:
+    radial-gradient(120% 100% at var(--gx, 30%) var(--gy, 20%), rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.06) 45%, transparent 85%),
+    linear-gradient(118deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 35%, transparent 55% 70%, rgba(255, 255, 255, 0.06) 85%, transparent 100%);
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.55), inset 0 0 1.5rem rgba(0, 0, 0, 0.25);
+  mix-blend-mode: screen;
+}
+
+.members-staggered .member-card .member-image img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.members-staggered .member-card .photo-credit { display: none; }
+
+.members-staggered .member-card .member-desc {
+  position: static;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: auto;
+  padding: 0.6rem 0.15rem 0.9rem;
+  border: 0;
+  --frame-bg: transparent;
+}
+
+.members-staggered .member-card .member-desc::before,
+.members-staggered .member-card .member-desc::after {
+  content: none;
+}
+
+.members-staggered .member-card .member-index { margin-bottom: 0.15rem; }
+.members-staggered .member-card .member-desc h3 { margin-bottom: 0.25rem; }
+.members-staggered .member-card .member-desc p:not(.member-index) { font-size: 0.78rem; line-height: 1.35; }
+/* Naemis Polaroid: handgeschriebene Beschriftung statt Text (Text bleibt für Screenreader versteckt) */
+.members-staggered .member-card .member-handschrift { display: block; height: auto; pointer-events: none; }
+.members-staggered .member-card .member-handschrift--kopf { width: 60%; }
+
+/* Räumlich: liegt leicht nach hinten gekippt, mit der Maus neigt es sich (--kx/--ky aus polaroid.js).
+   Nur im sichtbaren Zustand, davor gehört transform dem Einblenden */
+.js .members-staggered .member-card.is-visible {
+  transform: perspective(900px) rotateX(calc(5deg + var(--kx, 0deg))) rotateY(var(--ky, 0deg));
+  transition: transform 200ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 700ms ease,
+    rotate 250ms ease, scale 250ms ease, box-shadow 250ms ease;
+}
+
+/* Jedes liegt etwas anders; Ausschnitt so, dass das Gesicht ganz im Quadrat ist */
+.members-staggered .member-card--1 { --kipp: -5deg; }
+.members-staggered .member-card--2 { --kipp: 3.5deg; }
+.members-staggered .member-card--3 { --kipp: -2deg; }
+.members-staggered .member-card--1 .member-image img { object-position: center 4%; }
+.members-staggered .member-card--2 .member-image img { object-position: center 15%; }
+.members-staggered .member-card--3 .member-image img { object-position: center 23%; }
+
+/* Handy: locker übereinander gelegt, abwechselnd links und rechts. Überlappen nur die leeren Ränder
+   (unterer Rand oben drüber, oberer Rand vom nächsten), der Text bleibt frei */
+@media (max-width: 800px) {
+  .members-staggered {
+    gap: 0;
+  }
+
+  .members-staggered .member-card {
+    width: 80%;
+  }
+
+  .members-staggered .member-card + .member-card {
+    margin-top: -1.1rem !important; /* home.css setzt mobil margin-top: 0 !important */
+  }
+
+  .members-staggered .member-card--1 { --kipp: -4deg; justify-self: start; }
+  .members-staggered .member-card--2 { --kipp: 3deg; justify-self: end; }
+  .members-staggered .member-card--3 { --kipp: -1.5deg; justify-self: center; translate: calc(-6% + var(--dx, 0px)) var(--dy, 0px); }
+}

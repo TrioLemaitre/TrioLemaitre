@@ -1,4 +1,4 @@
-// Vorschau: Micro-Interactions (Gegenstück: Abschnitt "Bewegung" in styles/vorschau.css). Nur auf vorschau.html geladen.
+// Vorschau: Micro-Interactions (Gegenstück: Abschnitt "Bewegung" in styles/vorschau.css).
 (function () {
   const ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const maus = matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -84,10 +84,10 @@
         return;
       }
       // Medien und Videosteuerung haben eigene Zustände; Flyer öffnen schon beim Hover, dort bleibt der Punkt
-      const medien = element.closest(".video-kachel__knopf, .video-wrapper, .members-staggered .member-card, .past-shelf");
+      const medien = element.closest(".video-kachel__knopf, .video-wrapper, .ist-polaroid, .past-shelf");
       cursor.classList.toggle("is-link", !medien && Boolean(element.closest("a, button, label, select, [role='button']")));
       cursor.classList.toggle("is-feld", Boolean(element.closest("input:not([type='checkbox'], [type='range']), textarea")));
-      cursor.classList.toggle("is-ziehen", Boolean(element.closest(".members-staggered .member-card")));
+      cursor.classList.toggle("is-ziehen", Boolean(element.closest(".ist-polaroid")));
     }
 
     document.addEventListener("pointermove", function (event) {

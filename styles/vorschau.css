@@ -1,4 +1,4 @@
-/* Nur auf vorschau.html: ZT Formom statt Baskervville. Beim Übernehmen auf index.html in fonts.css/general.css/home.css einarbeiten. */
+/* Neues Design für index.html und vorschau.html, nach home.css laden. ZT Formom statt Baskervville. */
 @font-face {
   font-family: "ZT Formom";
   src: url("../fonts/ZTFormom/ZTFormom-Regular.woff2") format("woff2");
@@ -24,7 +24,7 @@
   filter: url(#tl-teal);
 }
 
-/* Hero: das Sunny-Video mit Teal-Filter statt des Fotos, ohne Loch im Porträt am Cursor.
+/* Hero: Video mit Blendlicht (ins Video eingerechnet) und Türkisfilter statt der Fotos, auch auf dem Handy.
    Die Hero blendet nicht beim Sektionswechsel aus (fade-sections.css; [id] schlägt dessen Regel), sondern erst spät beim Wegscrollen (hero-aus unten). */
 .hero-image {
   display: none;
@@ -36,6 +36,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: 76% 50%; /* Hochformat: Gitarre und rechter Scheinwerfer im Bild */
 }
 
 /* Gips-Relief (hero-relief.js): hat-tiefe blendet Video und Blur-Linse aus, hat-relief die Wand ein, sobald sie gezeichnet ist */
@@ -70,35 +71,32 @@ html.fade-sections #content > section.hero[id]:not(.is-current) {
   border-bottom: 0;
 }
 
-.hero-portrait.has-spotlight {
-  mask-image: none;
-  -webkit-mask-image: none;
-}
-
-/* Hero-Blur als Schicht über dem Video (backdrop-filter), damit die Fokus-Linse ein scharfes Loch hineinschneiden kann.
-   Liegt über dem Video, unter Porträt/Wortmarke (z-index 1/2). */
+.hero-portrait,
 .hero::after {
+  display: none;
+}
+
+/* home.css blendet die Medien auf dem Handy aus */
+.hero-media {
+  display: block;
+  background: #0b0a09;
+}
+
+/* Türkisfilter: ::before entsättigt und färbt (Helligkeit bleibt, Scheinwerfer bleiben hell), ::after hebt die Schatten ins Türkis */
+.hero-media::before,
+.hero-media::after {
   content: "";
-  z-index: 0;
-  background: none;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--color-blue);
+  mix-blend-mode: color;
+  opacity: 0.6;
 }
 
-/* Handy: kein Video im Hero (home.css), also auch keine Blur-Schicht */
-@media (max-width: 800px) {
-  .hero::after {
-    content: none;
-  }
-}
-
-/* Fokus-Linse: rund um den Cursor ist das Video scharf. --spotlight-x/y setzt common.js (init_hero_spotlight). */
-@media (hover: hover) and (pointer: fine) {
-  .hero::after {
-    --linse: clamp(9rem, 16vw, 16rem);
-    mask: radial-gradient(circle var(--linse) at var(--spotlight-x) var(--spotlight-y), transparent 35%, black 100%);
-    -webkit-mask: radial-gradient(circle var(--linse) at var(--spotlight-x) var(--spotlight-y), transparent 35%, black 100%);
-  }
+.hero-media::after {
+  mix-blend-mode: screen;
+  opacity: 0.28;
 }
 
 /* Tiefen-Parallax: --tiefe-x/y (-1 bis 1) setzt init_hero_tiefe in vorschau.html. Über transform,
@@ -471,109 +469,82 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   }
 }
 
-/* Mobile: compact bar, "Menü" opens a fullscreen menu. */
+/* Mobile: the same two-color bar, but as a full-width tab bar at the bottom edge. No logo, no menu button. */
 @media (max-width: 800px) {
-  body.vorschau .wordmark {
-    padding-inline: 0.75rem;
+  body.vorschau {
+    --header-row-height: 3.25rem;
   }
 
-  body.vorschau .wordmark img {
-    width: clamp(6rem, 30vw, 8rem);
+  body.vorschau #header {
+    top: auto;
+    bottom: 0;
+    width: 100%;
+    padding-inline: 0;
   }
 
-  body.vorschau .headerbox-fill .wordmark::after {
-    inset: 0 0.75rem;
+  /* Slides in from below instead of from above */
+  .js body.vorschau #header[id]:not(.is-shown) {
+    transform: translateY(100%);
   }
 
-  body.vorschau .menu-toggle {
-    align-self: stretch;
-    gap: 0.75rem;
-    padding-inline: 0.75rem;
-    border-left: 1px solid rgba(23, 23, 20, 0.3);
+  body.vorschau #header .headerbox {
+    width: 100%;
+    grid-template-columns: 1fr;
+    border-width: 1px 0 0;
   }
 
-  body.vorschau .nav-top {
-    width: 3.25rem;
-    border-left: 1px solid rgba(23, 23, 20, 0.3);
+  body.vorschau #header .headerbox.headerbox-fill {
+    right: 0;
+    left: 0;
+  }
+
+  body.vorschau #header.is-scrolled .headerbox {
+    box-shadow: 0 -0.3rem 1.2rem rgba(23, 23, 20, 0.2);
+  }
+
+  /* Nothing covers the top any more; the page end must clear the bar instead */
+  html {
+    scroll-padding-top: 0;
+  }
+
+  body.vorschau #footer {
+    padding-bottom: var(--header-row-height);
+  }
+
+  body.vorschau :is(.wordmark, .menu-toggle, .nav-top, .nav-artikel, .nav-booking__arrow) {
+    display: none;
+  }
+
+  /* Undo the dropdown from components/header.html */
+  body.vorschau .site-navigation {
+    position: static;
+    display: flex;
+    transform: none;
+    border: 0;
+    background: none;
+    opacity: 1;
+    pointer-events: auto;
+    visibility: inherit;
+    transition: none;
   }
 
   body.vorschau .headerbox-fill .site-navigation {
-    display: none;
+    pointer-events: none;
   }
 
-  /* Fullscreen menu: big outlined labels (big outlined uppercase), behind the bar so "Menü" stays tappable to close it. */
-  body.vorschau .site-navigation {
-    position: fixed;
-    z-index: -1;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.5rem;
-    padding: calc(var(--header-box-height) + var(--header-top-offset) + 2rem) var(--page-gutter) 2rem;
-    border: 0;
-    /* Schiebt sich von rechts rein und nach rechts wieder raus */
-    transform: translateX(100%);
-    background: var(--color-blue);
-    opacity: 1;
-    transition: transform 420ms cubic-bezier(0.65, 0, 0.35, 1), visibility 0s linear 420ms;
+  body.vorschau .site-navigation a {
+    min-height: var(--header-row-height);
+    flex: 1;
+    padding-inline: 0.25rem;
+    border-top: 0;
+    border-left: 1px solid rgba(23, 23, 20, 0.3);
+    font-size: clamp(0.72rem, 3.5vw, 0.9rem);
+    letter-spacing: 0.02em;
   }
 
-  body.vorschau .site-navigation.is-open {
-    transform: none;
-    transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1), visibility 0s;
+  body.vorschau #header .headerbox .site-navigation a:first-child {
+    border-left: 0;
   }
-
-  body.vorschau #header .headerbox .site-navigation a,
-  body.vorschau #header .headerbox .site-navigation a.nav-booking {
-    width: fit-content;
-    min-height: 0;
-    justify-content: flex-start;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: transparent;
-    -webkit-text-stroke: 1.5px var(--color-ink);
-    font-size: var(--menu-size, min(13vw, 10vh)); /* --menu-size: init_menu_fit() in vorschau.html */
-    line-height: 0.9;
-    letter-spacing: -0.04em;
-    text-transform: uppercase;
-    opacity: 0;
-    transform: translateY(1rem);
-    transition: opacity 160ms ease, transform 160ms ease, color 250ms ease, -webkit-text-stroke-color 250ms ease;
-  }
-
-  body.vorschau #header .headerbox .site-navigation :is(a.is-active, a:hover, a:focus-visible) {
-    color: var(--color-orange); /* Rahmen bleibt schwarz */
-  }
-
-  body.vorschau .site-navigation :is(.nav-booking__arrow, .nav-artikel) {
-    display: none;
-  }
-
-  /* Kein Nach-oben-Knopf auf dem Handy */
-  body.vorschau #header .headerbox {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  body.vorschau .nav-top {
-    display: none;
-  }
-
-  body.vorschau #header .headerbox .site-navigation.is-open a {
-    opacity: 1;
-    transform: none;
-    transition: opacity 320ms ease var(--delay), transform 420ms cubic-bezier(0.16, 1, 0.3, 1) var(--delay), color 250ms ease, -webkit-text-stroke-color 250ms ease;
-  }
-
-  /* Top item first. */
-  body.vorschau .site-navigation a:nth-child(1) { --delay: 60ms; }
-  body.vorschau .site-navigation a:nth-child(2) { --delay: 105ms; }
-  body.vorschau .site-navigation a:nth-child(3) { --delay: 150ms; }
-  body.vorschau .site-navigation a:nth-child(4) { --delay: 195ms; }
 }
 
 /* Handgezeichnete Rahmen (media/frames) statt der geraden Borders, außer in der Booking-Section.
@@ -657,7 +628,7 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
 
 /* Hero */
 .hero-actions .button-link:first-child {
-  --frame: url("../media/frames/frame-6.svg");
+  --frame: url("../media/frames/frame-6.svg?v=2");
 }
 
 .hero-actions .button-link:last-child {
@@ -683,7 +654,7 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
 }
 
 .member-card--2 .member-desc {
-  --frame: url("../media/frames/frame-6.svg");
+  --frame: url("../media/frames/frame-6.svg?v=2");
 }
 
 .member-card--3 .member-desc {
@@ -962,138 +933,6 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   transform: rotate(-2.5deg);
 }
 
-/* Das Trio: alle drei als echte Polaroids (Format 600: 88 × 107 mm, Bild 79 × 79, unten breiter Rand mit den Infos).
-   Liegt schräg; am PC per Maus verschiebbar (polaroid.js setzt --dx/--dy).
-   rotate/translate statt transform, weil [data-reveal] transform für das Einblenden braucht */
-.members-staggered .member-card {
-  display: flex;
-  flex-direction: column;
-  aspect-ratio: 88 / 107;
-  padding: 6.8% 5.1% 0;
-  /* Leicht gewölbtes Papier: Licht in der Mitte, Ränder etwas dunkler */
-  background:
-    radial-gradient(130% 95% at 38% 28%, rgba(255, 255, 255, 0.75), transparent 62%),
-    linear-gradient(to right, rgba(60, 50, 30, 0.07), transparent 14% 86%, rgba(60, 50, 30, 0.09)),
-    linear-gradient(to bottom, rgba(60, 50, 30, 0.04), transparent 10% 90%, rgba(60, 50, 30, 0.08)),
-    #f1ede4;
-  box-shadow:
-    0 1px 1px rgba(23, 23, 20, 0.18),
-    0 0.6rem 1.4rem rgba(23, 23, 20, 0.2),
-    0 1.6rem 3rem rgba(23, 23, 20, 0.1);
-  rotate: var(--kipp);
-  translate: var(--dx, 0) var(--dy, 0);
-  cursor: grab;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none; /* langes Drücken hebt das Polaroid an (polaroid.js) */
-  touch-action: pan-y;
-  z-index: 3;
-  transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 700ms cubic-bezier(0.2, 0.7, 0.2, 1),
-    rotate 250ms ease, scale 250ms ease, box-shadow 250ms ease;
-}
-
-/* Angehoben beim Ziehen */
-.members-staggered .member-card.is-gegriffen {
-  cursor: grabbing;
-  rotate: calc(var(--kipp) * 0.4);
-  scale: 1.04;
-  z-index: 5;
-  transition: transform 200ms ease-out, rotate 250ms ease, scale 250ms ease, box-shadow 250ms ease;
-  box-shadow:
-    0 1px 1px rgba(23, 23, 20, 0.14),
-    0 1.4rem 2.6rem rgba(23, 23, 20, 0.24),
-    0 3rem 5rem rgba(23, 23, 20, 0.14);
-}
-
-.members-staggered .member-card .member-image {
-  flex: none;
-  aspect-ratio: 1;
-  border: 0;
-  background: #1a1a17;
-  outline: 1px solid rgba(0, 0, 0, 0.12); /* Kante der Bildschicht */
-}
-
-/* Glänzende Bildschicht: Reflex wandert mit der Maus (polaroid.js setzt --gx/--gy), Ränder leicht eingelassen */
-.members-staggered .member-card .member-image::after {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  content: "";
-  background:
-    radial-gradient(120% 100% at var(--gx, 30%) var(--gy, 20%), rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.06) 45%, transparent 85%),
-    linear-gradient(118deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 35%, transparent 55% 70%, rgba(255, 255, 255, 0.06) 85%, transparent 100%);
-  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.55), inset 0 0 1.5rem rgba(0, 0, 0, 0.25);
-  mix-blend-mode: screen;
-}
-
-.members-staggered .member-card .member-image img {
-  pointer-events: none;
-  -webkit-user-drag: none;
-}
-
-.members-staggered .member-card .photo-credit { display: none; }
-
-.members-staggered .member-card .member-desc {
-  position: static;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  width: auto;
-  padding: 0.6rem 0.15rem 0.9rem;
-  border: 0;
-  --frame-bg: transparent;
-}
-
-.members-staggered .member-card .member-desc::before,
-.members-staggered .member-card .member-desc::after {
-  content: none;
-}
-
-.members-staggered .member-card .member-index { margin-bottom: 0.15rem; }
-.members-staggered .member-card .member-desc h3 { margin-bottom: 0.25rem; }
-.members-staggered .member-card .member-desc p:not(.member-index) { font-size: 0.78rem; line-height: 1.35; }
-/* Naemis Polaroid: handgeschriebene Beschriftung statt Text (Text bleibt für Screenreader versteckt) */
-.members-staggered .member-card .member-handschrift { display: block; height: auto; pointer-events: none; }
-.members-staggered .member-card .member-handschrift--kopf { width: 60%; }
-
-/* Räumlich: liegt leicht nach hinten gekippt, mit der Maus neigt es sich (--kx/--ky aus polaroid.js).
-   Nur im sichtbaren Zustand, davor gehört transform dem Einblenden */
-.js .members-staggered .member-card.is-visible {
-  transform: perspective(900px) rotateX(calc(5deg + var(--kx, 0deg))) rotateY(var(--ky, 0deg));
-  transition: transform 200ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 700ms ease,
-    rotate 250ms ease, scale 250ms ease, box-shadow 250ms ease;
-}
-
-/* Jedes liegt etwas anders; Ausschnitt so, dass das Gesicht ganz im Quadrat ist */
-.members-staggered .member-card--1 { --kipp: -5deg; }
-.members-staggered .member-card--2 { --kipp: 3.5deg; }
-.members-staggered .member-card--3 { --kipp: -2deg; }
-.members-staggered .member-card--1 .member-image img { object-position: center 4%; }
-.members-staggered .member-card--2 .member-image img { object-position: center 15%; }
-.members-staggered .member-card--3 .member-image img { object-position: center 23%; }
-
-/* Handy: locker übereinander gelegt, abwechselnd links und rechts. Überlappen nur die leeren Ränder
-   (unterer Rand oben drüber, oberer Rand vom nächsten), der Text bleibt frei */
-@media (max-width: 800px) {
-  .members-staggered {
-    gap: 0;
-  }
-
-  .members-staggered .member-card {
-    width: 80%;
-  }
-
-  .members-staggered .member-card + .member-card {
-    margin-top: -1.1rem !important; /* home.css setzt mobil margin-top: 0 !important */
-  }
-
-  .members-staggered .member-card--1 { --kipp: -4deg; justify-self: start; }
-  .members-staggered .member-card--2 { --kipp: 3deg; justify-self: end; }
-  .members-staggered .member-card--3 { --kipp: -1.5deg; justify-self: center; translate: calc(-6% + var(--dx, 0px)) var(--dy, 0px); }
-}
-
-
 /* Telefon für Tickets: blau hinterlegt */
 .upcoming-tickets__buttons .button-link--phone:not(:hover) {
   border-color: var(--color-ink);
@@ -1162,9 +1001,10 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   }
 }
 
-/* Sound: lose gestreute Video-Kacheln statt Liste. Ein Klick holt den Player in die Kachel; sie gleitet groß in die Mitte,
-   die anderen an die Seiten (data-platz setzt vorschau.html). Absolut positioniert, damit alles gleitet statt umzubrechen.
-   Maße in cqw (= Prozent der Breite von .player-layout), dazu rem für Titel und Player-Leiste */
+/* Sound: links ein großes Video, rechts die anderen vier als kleine Frames untereinander, vor und nach dem Abspielen gleich.
+   Ein Klick tauscht die Plätze (data-platz, vorschau.html) und holt den Player in die Kachel. Absolut positioniert, damit alles gleitet.
+   Maße in cqw (= Prozent der Breite von .player-layout). Klein = ein Viertel von groß und drei Abstände = Höhe der Leiste:
+   so schließt die Spalte oben und unten bündig mit dem Video samt Leiste ab */
 .sound .player-layout {
   display: block;
   container-type: inline-size;
@@ -1176,43 +1016,29 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
 
 .video-feld {
   --gleiten: cubic-bezier(0.5, 0, 0.2, 1);
+  --leiste: 3.25rem;
+  --schritt: calc(11.025cqw + var(--leiste) / 3);
 
   position: relative;
-  height: calc(38cqw + 8.5rem);
+  height: calc(44.1cqw + var(--leiste));
   margin: 0;
   padding: 0;
   list-style: none;
-  transition: height 800ms var(--gleiten);
 }
 
 .video-kachel {
-  --kipp: 0deg;
-  --verzug: 0ms;
-
   position: absolute;
-  transform: rotate(var(--kipp));
-  transition: left 800ms var(--gleiten) var(--verzug), top 800ms var(--gleiten) var(--verzug),
-    width 800ms var(--gleiten) var(--verzug), transform 400ms ease;
+  left: 80.4cqw;
+  width: 19.6cqw;
+  transition: left 800ms var(--gleiten), top 800ms var(--gleiten), width 800ms var(--gleiten);
 }
 
-/* Geschlossen: lose Collage in zwei versetzten Reihen, nichts auf einer Linie. --verzug: nicht alle starten gleichzeitig */
-.video-kachel:nth-child(1) { --kipp: -2.5deg; left: 1cqw; top: 1.5rem; width: 30cqw; }
-.video-kachel:nth-child(2) { --kipp: 1.5deg; --verzug: 50ms; left: 35.5cqw; top: 0; width: 27cqw; }
-.video-kachel:nth-child(3) { --kipp: -1deg; --verzug: 100ms; left: 67.5cqw; top: 3rem; width: 31cqw; }
-.video-kachel:nth-child(4) { --kipp: 2deg; --verzug: 30ms; left: 9cqw; top: calc(19cqw + 6rem); width: 33cqw; }
-.video-kachel:nth-child(5) { --kipp: -1.5deg; --verzug: 80ms; left: 50cqw; top: calc(21.5cqw + 5rem); width: 29cqw; }
-
-/* Offen: großes Video in der Mitte, die anderen schräg links und rechts davon, oben und unten versetzt */
-.video-feld:has(.is-open) {
-  height: calc(33cqw + 8rem);
-}
-
-.video-kachel[data-platz="lo"] { left: 0.5cqw; top: 0; width: 17.5cqw; }
-.video-kachel[data-platz="lu"] { left: 2.5cqw; top: calc(14cqw + 4rem); width: 16cqw; }
-.video-kachel[data-platz="ro"] { left: 81.5cqw; top: calc(4cqw + 2rem); width: 17cqw; }
-.video-kachel[data-platz="ru"] { left: 82.5cqw; top: calc(19cqw + 6rem); width: 16.5cqw; }
+.video-kachel[data-platz="1"] { top: 0; }
+.video-kachel[data-platz="2"] { top: var(--schritt); }
+.video-kachel[data-platz="3"] { top: calc(var(--schritt) * 2); }
+.video-kachel[data-platz="4"] { top: calc(var(--schritt) * 3); }
 /* z-index über dem Hover (2): beim Tauschen gleitet das neue Video über das kleiner werdende, auch wenn die Maus auf dem alten liegt */
-.video-kachel[data-platz="mitte"] { --kipp: 0deg; --verzug: 0ms; z-index: 3; left: 21cqw; top: 3rem; width: 58cqw; }
+.video-kachel[data-platz="gross"] { z-index: 3; left: 0; top: 0; width: 78.4cqw; }
 
 .video-kachel__knopf {
   display: block;
@@ -1224,8 +1050,6 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   font: inherit;
   text-align: left;
   cursor: pointer;
-  /* Bild und Titel liegen auf einer Ebene: Neigung zum Cursor (--kx/--ky aus motion.js) gilt für beide */
-  transform: perspective(800px) rotateX(var(--kx, 0deg)) rotateY(var(--ky, 0deg));
   transition: transform 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -1240,15 +1064,14 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   transition: box-shadow 400ms ease, opacity 400ms ease;
 }
 
-/* Hover: die Kachel richtet sich auf, kommt nach vorn und wird deutlich größer; die anderen treten etwas zurück */
+/* Hover: die kleine Kachel kommt nach vorn und wird größer, die große bleibt gerade stehen; die anderen treten etwas zurück */
 @media (hover: hover) {
   .video-kachel:has(> .video-kachel__knopf:hover) {
-    --kipp: 0deg;
     z-index: 2;
   }
 
-  .video-kachel__knopf:hover {
-    transform: perspective(800px) rotateX(var(--kx, 0deg)) rotateY(var(--ky, 0deg)) scale(1.1);
+  .video-kachel:not([data-platz="gross"]) > .video-kachel__knopf:hover {
+    transform: perspective(800px) rotateX(var(--kx, 0deg)) rotateY(var(--ky, 0deg)) scale(1.1); /* --kx/--ky aus motion.js */
   }
 
   .video-kachel__knopf:hover img {
@@ -1270,16 +1093,25 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   outline-offset: 4px;
 }
 
+/* Klein: Titel im Bild auf dunklem Verlauf. Groß: Leiste unter dem Bild wie beim Player, damit beim Abspielen nichts springt */
 .video-kachel__titel {
-  display: block;
-  margin-top: 0.6rem;
-  font-family: var(--font-display);
-  font-size: 0.95rem;
+  position: absolute;
+  inset: auto 0 0;
+  padding: 1.4rem 0.6rem 0.4rem;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+  color: var(--color-paper);
+  font-size: 0.8rem;
   font-weight: 700;
 }
 
-.video-feld:has(.is-open) .video-kachel__titel {
-  font-size: 0.8rem;
+.video-kachel[data-platz="gross"] .video-kachel__titel {
+  position: static;
+  display: flex;
+  align-items: center;
+  height: var(--leiste);
+  padding: 0 1rem;
+  background: #000;
+  font-size: 1rem;
 }
 
 .video-kachel.is-open .video-kachel__knopf {
@@ -1450,29 +1282,21 @@ html:has(.video-wrapper:hover .custom-video-controls.is-hidden) .custom-cursor:n
   margin: clamp(2rem, 4vw, 3rem) auto 0;
 }
 
-/* Handy: zwei versetzte Spalten; offen steht das Video über die ganze Breite, die anderen klein in einer Reihe darunter */
+/* Handy: großes Video über die ganze Breite, die anderen vier als 2 × 2 darunter */
 @media (max-width: 800px) {
-  .video-feld { height: calc(87cqw + 11rem); }
-  .video-feld:has(.is-open) { height: calc(70cqw + 4.5rem); }
+  .video-feld {
+    --unten: calc(56.25cqw + var(--leiste) + 3cqw);
+    height: calc(var(--unten) + 57.5625cqw);
+  }
 
-  .video-kachel:nth-child(1) { left: 0; top: 0; width: 47cqw; }
-  .video-kachel:nth-child(2) { left: 53cqw; top: 7cqw; width: 47cqw; }
-  .video-kachel:nth-child(3) { left: 2cqw; top: calc(26.5cqw + 4rem); width: 45cqw; }
-  .video-kachel:nth-child(4) { left: 53cqw; top: calc(33cqw + 3rem); width: 46cqw; }
-  .video-kachel:nth-child(5) { left: 25cqw; top: calc(58cqw + 9rem); width: 50cqw; }
-
-  .video-kachel[data-platz] { top: calc(56.25cqw + 4.25rem); width: 23cqw; }
-  .video-kachel[data-platz="lo"] { left: 0; }
-  .video-kachel[data-platz="lu"] { left: 25.5cqw; }
-  .video-kachel[data-platz="ro"] { left: 51cqw; }
-  .video-kachel[data-platz="ru"] { left: 76.5cqw; }
-  .video-kachel[data-platz="mitte"] { left: 0; top: 0; width: 100cqw; }
-
-  .video-feld:has(.is-open) .video-kachel__titel { display: none; }
+  .video-kachel { left: 0; width: 48.5cqw; }
+  .video-kachel:is([data-platz="2"], [data-platz="4"]) { left: 51.5cqw; }
+  .video-kachel:is([data-platz="1"], [data-platz="2"]) { top: var(--unten); }
+  .video-kachel:is([data-platz="3"], [data-platz="4"]) { top: calc(var(--unten) + 30.28cqw); }
+  .video-kachel[data-platz="gross"] { width: 100cqw; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .video-feld,
   .video-kachel { transition: none; }
 }
 
@@ -1607,16 +1431,6 @@ html:has(.video-wrapper:hover .custom-video-controls.is-hidden) .custom-cursor:n
     animation-range: normal, exit;
   }
 
-  /* Video-Kacheln treiben beim Scrollen unterschiedlich schnell, auch die offene: Abschalten ließe sie springen */
-  .video-kachel {
-    --treiben: 1.5rem;
-    animation: treiben linear both;
-    animation-timeline: view();
-  }
-
-  .video-kachel:nth-child(2n) { --treiben: -1rem; }
-  .video-kachel:nth-child(3n) { --treiben: 2.5rem; }
-
   /* Flyer-Fächer: liegt erst als Stapel und fächert sich beim Reinscrollen auf */
   @keyframes faecher-auf {
     from { translate: -55% 0.5rem; rotate: -7deg; }
@@ -1653,8 +1467,6 @@ html:has(.video-wrapper:hover .custom-video-controls.is-hidden) .custom-cursor:n
   .hero-media,
   .hero-portrait,
   .hero-title,
-  .video-kachel,
-  .video-kachel__knopf,
   .past-show,
   .booking-image img,
   .button-link:hover :is(.button-link__arrow, .button-link__icon) {

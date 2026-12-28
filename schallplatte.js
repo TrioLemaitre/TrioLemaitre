@@ -82,10 +82,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // Scrollstelle -> Punkt: oben an Sektion i heißt Punkt i, dazwischen linear
   function scroll_punkt() {
-    const max = content.scrollHeight - content.clientHeight;
-    const oben = content.getBoundingClientRect().top - content.scrollTop;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const oben = -window.scrollY;
     const marken = sektionen.map(function (s) { return Math.min(s.getBoundingClientRect().top - oben, max); });
-    const y = content.scrollTop;
+    const y = window.scrollY;
     for (let i = 1; i < marken.length; i++) {
       if (y < marken[i]) {
         return i - 1 + Math.max(y - marken[i - 1], 0) / Math.max(marken[i] - marken[i - 1], 1);
@@ -96,7 +96,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function beim_scrollen() {
     // Sichtbar, sobald die zweite Sektion die halbe Bildschirmhöhe erreicht
-    nav.classList.toggle("is-shown", sektionen[0].getBoundingClientRect().top - content.getBoundingClientRect().top < content.clientHeight / 2);
+    nav.classList.toggle("is-shown", sektionen[0].getBoundingClientRect().top < window.innerHeight / 2);
     nav.classList.add("is-eingefahren");
     schliessen();
     const punkt = scroll_punkt();
@@ -202,7 +202,7 @@ document.addEventListener("DOMContentLoaded", function () {
   });
   nav.addEventListener("focusin", function () { nav.classList.remove("is-eingefahren"); });
 
-  content.addEventListener("scroll", beim_scrollen, { passive: true });
+  window.addEventListener("scroll", beim_scrollen, { passive: true });
   window.addEventListener("resize", beim_scrollen);
   window.addEventListener("load", beim_scrollen);
   stand = ziel = scroll_punkt();

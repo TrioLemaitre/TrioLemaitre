@@ -114,7 +114,7 @@ function init() {
     }
   });
 
-  init_content_scroll();
+  init_page_scroll();
   init_custom_cursor();
   init_hero_spotlight();
   init_reveals();
@@ -213,7 +213,7 @@ function init_footer() {
     topButton.addEventListener("click", function () {
       const content = document.getElementById("content");
       if (content) {
-        content.scrollTo({
+        window.scrollTo({
           top: 0,
           behavior: prefers_reduced_motion() ? "auto" : "smooth"
         });
@@ -225,11 +225,7 @@ function init_footer() {
 
 // Scrolls in-page anchors noticeably slower than the browser's native smooth scroll.
 function init_slow_anchor_scroll(selector) {
-  const content = document.getElementById("content");
-
-  if (!content) {
-    return;
-  }
+  const page = document.documentElement;
 
   document.querySelectorAll(selector).forEach(function (link) {
     link.addEventListener("click", function (event) {
@@ -242,27 +238,27 @@ function init_slow_anchor_scroll(selector) {
 
       event.preventDefault();
 
-      const padding = parseFloat(getComputedStyle(content).scrollPaddingTop) || 0;
-      const start = content.scrollTop;
+      const padding = parseFloat(getComputedStyle(page).scrollPaddingTop) || 0;
+      const start = window.scrollY;
       const end = Math.min(
-        target.getBoundingClientRect().top - content.getBoundingClientRect().top + start - padding,
-        content.scrollHeight - content.clientHeight
+        target.getBoundingClientRect().top + start - padding,
+        page.scrollHeight - window.innerHeight
       );
       const distance = end - start;
       const duration = Math.min(2400, 1100 + Math.abs(distance) * 0.35);
       const startTime = performance.now();
 
-      content.style.scrollBehavior = "auto";
+      page.style.scrollBehavior = "auto";
 
       function step(now) {
         const t = Math.min((now - startTime) / duration, 1);
         const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-        content.scrollTop = start + distance * eased;
+        window.scrollTo(0, start + distance * eased);
 
         if (t < 1) {
           requestAnimationFrame(step);
         } else {
-          content.style.scrollBehavior = "";
+          page.style.scrollBehavior = "";
           history.replaceState(null, "", "#" + id);
         }
       }
@@ -272,45 +268,34 @@ function init_slow_anchor_scroll(selector) {
   });
 }
 
-function init_content_scroll() {
-  const content = document.getElementById("content");
-
-  if (!content) {
-    return;
-  }
-
-  content.addEventListener("scroll", update_scroll_state, { passive: true });
+function init_page_scroll() {
+  window.addEventListener("scroll", update_scroll_state, { passive: true });
   update_scroll_state();
 }
 
 function update_scroll_state() {
-  const content = document.getElementById("content");
   const header = document.getElementById("header");
   const hero = document.querySelector(".hero");
   const topButton = document.getElementById("to-top");
   const progress = document.getElementById("scroll-progress-bar");
 
-  if (!content) {
-    return;
-  }
-
-  const scrollable = Math.max(content.scrollHeight - content.clientHeight, 1);
-  const ratio = Math.min(content.scrollTop / scrollable, 1);
+  const scrollable = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
+  const ratio = Math.min(window.scrollY / scrollable, 1);
 
   if (progress) {
     progress.style.transform = "scaleX(" + ratio + ")";
   }
 
-  let threshold = content.clientHeight * 0.75;
+  let threshold = window.innerHeight * 0.75;
   const isHomePage = document.body.classList.contains("home");
   if (isHomePage && hero) {
     threshold = hero.offsetHeight;
   }
 
-  const showWidgets = content.scrollTop >= threshold;
+  const showWidgets = window.scrollY >= threshold;
 
   if (header) {
-    header.classList.toggle("is-scrolled", content.scrollTop > 24);
+    header.classList.toggle("is-scrolled", window.scrollY > 24);
     if (isHomePage && hero) {
       header.classList.toggle("is-visible", showWidgets);
     }
@@ -323,7 +308,6 @@ function update_scroll_state() {
 
 function init_hero_spotlight() {
   const hero = document.querySelector(".hero");
-  const content = document.getElementById("content");
   const portrait = document.querySelector(".hero-portrait");
 
   if (!hero || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
@@ -364,9 +348,7 @@ function init_hero_spotlight() {
     sync_spotlight();
   }, { passive: true });
 
-  if (content) {
-    content.addEventListener("scroll", sync_spotlight, { passive: true });
-  }
+  window.addEventListener("scroll", sync_spotlight, { passive: true });
 
   window.addEventListener("resize", sync_spotlight, { passive: true });
   sync_spotlight();
@@ -460,7 +442,6 @@ function init_reveals() {
       }
     });
   }, {
-    root: document.getElementById("content"),
     threshold: 0.12
   });
 
@@ -470,10 +451,9 @@ function init_reveals() {
 }
 
 function init_section_navigation() {
-  const content = document.getElementById("content");
   const sections = document.querySelectorAll("[data-nav-section]");
 
-  if (!content || !sections.length || !("IntersectionObserver" in window)) {
+  if (!sections.length || !("IntersectionObserver" in window)) {
     return;
   }
 
@@ -484,7 +464,6 @@ function init_section_navigation() {
       }
     });
   }, {
-    root: content,
     rootMargin: "-28% 0px -58% 0px",
     threshold: 0
   });
@@ -526,7 +505,7 @@ function init_video_showcase() {
   // Eigene Leiste (Fortschritt aus der Session-Liste, sonst der in der Leiste); fehlt sie, die des Browsers
   const layout = player.closest(".player-layout");
   const progressContainer = layout && (layout.querySelector(".session-track") || layout.querySelector(".progress-container") || layout.querySelector(".video-meta"));
-  if (!progressContainer || !init_video_controls(player, progressContainer.querySelector(".progress-slider"), progressContainer.querySelector(".progress-track-fill"))) {
+  if (!init_video_controls(player, progressContainer?.querySelector(".progress-slider"), progressContainer?.querySelector(".progress-track-fill"))) {
     player.controls = true;
   }
   // Weitere Videos mit derselben Leiste (Vorschau: Rückblick bei den Live-Events)

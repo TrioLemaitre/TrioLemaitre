@@ -25,8 +25,7 @@ document.addEventListener("DOMContentLoaded", function () {
   // Aktiv ist die Sektion, die die Bildschirmmitte schneidet. Per Rechteck statt entry.isIntersecting,
   // weil der erste Observer-Aufruf beim Laden zu früh kommen kann.
   function update() {
-    const box = content.getBoundingClientRect();
-    const middle = box.top + box.height / 2;
+    const middle = window.innerHeight / 2;
     let current = null;
     sections.forEach(function (section) {
       const rect = section.getBoundingClientRect();
@@ -34,6 +33,12 @@ document.addEventListener("DOMContentLoaded", function () {
         current = section;
       }
     });
+    // Mitte liegt schon im Footer (z. B. Sprung ans Seitenende): letzte Sektion bleibt sichtbar
+    const last = sections[sections.length - 1];
+    const lastRect = last.getBoundingClientRect();
+    if (!current && lastRect.height && lastRect.bottom <= middle) {
+      current = last;
+    }
     if (!current) {
       return;
     }
@@ -52,7 +57,6 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   const observer = new IntersectionObserver(update, {
-    root: content,
     rootMargin: "-50% 0px -50% 0px",
     threshold: 0
   });

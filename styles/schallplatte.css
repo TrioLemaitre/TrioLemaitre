@@ -119,7 +119,7 @@
   }
 
   /* Platz unten, damit der Seitenschluss nicht hinter der Platte verschwindet */
-  #footer {
+  body.vorschau #footer {
     padding-bottom: calc(clamp(300px, min(96vw, 72vh), 520px) * 0.3);
   }
 }

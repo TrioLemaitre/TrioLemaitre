@@ -3,973 +3,115 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-
     <meta name="robots" content="noindex, nofollow">
     <title>Trio Lemaître – Vorschau</title>
-    <meta name="description" content="Trio Lemaître verbindet Jazz, Soul und Hip-Hop zu einem urbanen Livesound aus Geige, Gitarre, Bass, Gesang, Rap und Improvisation. Jetzt für Festival, Konzert oder Event anfragen.">
-    <meta name="keywords" content="Trio Lemaître, Band, Jazz, Soul, Hip-Hop, Liveband, Festival, Konzert, Event, Booking">
-    <meta name="theme-color" content="#79a8ba">
-
-    <meta property="og:type" content="website">
-    <meta property="og:locale" content="de_DE">
-    <meta property="og:site_name" content="Trio Lemaître">
-    <meta property="og:title" content="Trio Lemaître">
-    <meta property="og:description" content="Drei Cousins, eine Klangsprache: urbane Neuinterpretationen, pulsierende Grooves und Raum für Liveimprovisation.">
-    <meta property="og:image" content="media/image/og-trio-lemaitre.jpg">
-    <meta property="og:image:type" content="image/jpeg">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta name="twitter:card" content="summary_large_image">
-
-    <link rel="icon" href="images/internal/favicon.svg" type="image/svg+xml">
-    <link rel="preload" as="image" href="media/image/hero.webp" fetchpriority="high">
-    <link rel="preload" as="fetch" href="components/header.html" crossorigin>
-    <link rel="preload" as="fetch" href="components/footer.html" crossorigin>
-    <link rel="stylesheet" href="styles/fonts.css">
-    <link rel="stylesheet" href="styles/general.css">
-    <link rel="stylesheet" href="styles/home.css?v=teal8-20261111">
-    <style>
-      /* Varianten: Elemente mit nur-<variante> erscheinen nur in dieser Variante */
-      html:not(.variante-live) .nur-live,
-      html:not(.variante-vorschau) .nur-vorschau { display: none !important; }
-
-      /* Oben links: Kreis L/V wechselt die Variante */
-      .varianten-umschalter {
-        position: fixed; left: 12px; top: 12px; z-index: 999; /* unter dem Custom Cursor (1000) */
-        display: flex; gap: 6px; font: 600 12px/1 system-ui, sans-serif;
-      }
-      .varianten-umschalter button {
-        height: 30px; min-width: 30px; padding: 0 12px; border: 0; border-radius: 999px; cursor: pointer;
-        background: rgba(20, 20, 20, 0.85); color: #fff; font: inherit;
-      }
-      .varianten-umschalter .variante-wahl { padding: 0; }
-      .varianten-umschalter button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-    </style>
     <script>
-      // Vorschauseite: Kopie der Startseite mit Umschalter oben links zwischen Live und Vorschau.
-      // Die echte Startseite (index.html) bleibt davon unberührt.
-      const VARIANTEN = { live: ["Live", "L"], vorschau: ["Vorschau", "V"] }; // [Beschriftung, Kürzel im eingefahrenen Kreis]
-      function gespeichert(schluessel, erlaubt, standard) {
-        let wert = null;
-        try { wert = localStorage.getItem(schluessel); } catch (e) {}
-        return Object.hasOwn(erlaubt, wert) ? wert : standard;
-      }
-      const VARIANTE = gespeichert("tl-variante", VARIANTEN, "vorschau");
-      document.documentElement.classList.add("variante-" + VARIANTE);
+      // Vorschauseite: lädt die echte Startseite (index.html), Inhalte also nur dort ändern.
+      // Kreis oben links: L = Startseite unverändert, V = mit Polaroids im Trio, Schallplatte als Handy-Navigation und Beispiel für ein Upcoming Event.
+      (async function () {
+        // Setzt die Vorlage aus index.html ein (Flyer + Kasten), bevor die Seite geschrieben wird: deren Script hängt sich beim Laden an die Flyer
+        function mit_upcoming_event(html) {
+          const seite = new DOMParser().parseFromString(html, "text/html");
+          const vorlage = seite.getElementById("vorlage-upcoming-event").content.cloneNode(true);
+          const flyer = vorlage.querySelector(".past-show");
+          flyer.querySelector("img").setAttribute("src", "media/image/flyer-rosenau-2026-11-04.webp"); // Beispielbild
+          const regal = seite.querySelector(".past-shelf");
+          const bisher = regal.querySelector(".is-open");
+          bisher.classList.remove("is-open");
+          bisher.firstElementChild.setAttribute("aria-expanded", "false");
+          seite.querySelectorAll("#upcoming [data-panel]").forEach(function (kasten) { kasten.inert = true; });
+          regal.prepend(flyer);
+          regal.after(vorlage.querySelector("[data-panel]"));
+          return "<!doctype html>" + seite.documentElement.outerHTML;
+        }
 
-      if (VARIANTE !== "live") {
-        // document.write, damit die Styles vor dem ersten Rendern da sind (kein Aufblitzen der Live-Optik)
-        document.write('<link rel="stylesheet" href="styles/vorschau.css?v=handschrift-20261218">'
-          + '<script src="hero-relief.js?v=14"><\/script>'
-          + '<link rel="stylesheet" href="styles/fade-sections.css">'
-          + '<script src="fade-sections.js"><\/script>'
-          + '<script src="polaroid.js?v=5"><\/script>'
-          + '<script src="motion.js?v=6"><\/script>'
-          // Handy: Schallplatte statt Leiste (Media Query in schallplatte.css)
-          + '<link rel="stylesheet" href="styles/schallplatte.css?v=scharf-20261209"><script src="schallplatte.js?v=menu-20261209"><\/script>');
-      }
+        let variante = "vorschau";
+        try { if (localStorage.getItem("tl-variante") === "live") variante = "live"; } catch (e) {}
 
-      // Scrollstelle merken und neu laden
-      function neu_laden(schluessel, wert) {
+        let seite;
         try {
-          localStorage.setItem(schluessel, wert);
-          sessionStorage.setItem("tl-scroll", JSON.stringify(scroll_stelle()));
-        } catch (e) {}
-        location.reload();
-      }
-
-      document.addEventListener("DOMContentLoaded", function () {
-        const leiste = document.createElement("div");
-        leiste.className = "varianten-umschalter";
-        const andere = VARIANTE === "live" ? "vorschau" : "live";
-        leiste.innerHTML = '<button type="button" class="variante-wahl" aria-label="Zu ' + VARIANTEN[andere][0] + ' wechseln">' + VARIANTEN[VARIANTE][1] + '</button>';
-        leiste.querySelector(".variante-wahl").addEventListener("click", function () {
-          neu_laden("tl-variante", andere);
-        });
-        document.body.appendChild(leiste);
-      });
-
-      // Scrollstelle als Sektion + Anteil merken statt in Pixeln, weil die Varianten unterschiedlich hoch sind
-      function scroll_stelle() {
-        const content = document.getElementById("content");
-        const oben = content.getBoundingClientRect().top;
-        const sektionen = Array.from(content.querySelectorAll(":scope > section[id]"));
-        const sektion = sektionen.find(function (s) { return s.getBoundingClientRect().bottom > oben; }) || sektionen[0];
-        const rect = sektion.getBoundingClientRect();
-        return { id: sektion.id, anteil: (oben - rect.top) / rect.height };
-      }
-
-      window.addEventListener("load", function () {
-        let stelle = null;
-        try {
-          stelle = JSON.parse(sessionStorage.getItem("tl-scroll"));
-          sessionStorage.removeItem("tl-scroll");
-        } catch (e) {}
-        const content = document.getElementById("content");
-        const sektion = stelle && document.getElementById(stelle.id);
-        if (!content || !sektion) {
-          return;
-        }
-        const rect = sektion.getBoundingClientRect();
-        const ziel = content.scrollTop + rect.top - content.getBoundingClientRect().top + stelle.anteil * rect.height;
-        content.scrollTo({ top: ziel, behavior: "instant" });
-      });
-    </script>
-
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "MusicGroup",
-        "name": "Trio Lemaître",
-        "genre": ["Jazz", "Soul", "Hip-Hop"],
-        "email": "kontakt@trio-lemaitre.de",
-        "telephone": "+49 157 87940129",
-        "sameAs": ["https://www.instagram.com/triolemaitre"],
-        "member": [
-          {"@type": "Person", "name": "Benjamin Geggus"},
-          {"@type": "Person", "name": "Ansgar Schwarzer"},
-          {"@type": "Person", "name": "Eva Naemi Geggus"}
-        ]
-      }
-    </script>
-
-    <script src="common.js?v=vollbild-20261213"></script>
-    <script>
-      const META = {
-        title: "Trio Lemaître",
-        page: "home"
-      };
-
-      const MEDIA_LIST = [
-        { title: "Sunny", src: "media/video/sunny.mp4" },
-        { title: "Black Orpheus", src: "media/video/black-orpheus.mp4" },
-        { title: "Get Out", src: "media/video/get-out.mp4" },
-        { title: "Sir Duke", src: "media/video/sir-duke.mp4" },
-        { title: "Army of Me", src: "media/video/army-of-me.mp4" }
-      ];
-
-      function post_init() {
-        init_video_showcase();
-        init_slow_anchor_scroll(".hero-actions a[href^='#']");
-        // Header-Links zeigen auf index.html: hier auf dieser Seite bleiben
-        document.querySelectorAll('#header a[href^="index.html#"]').forEach(function (link) {
-          link.setAttribute("href", link.hash);
-        });
-        if (VARIANTE !== "live") {
-          init_vorschau_header();
-          init_hero_relief(); // vor play(): tauscht bei Erfolg die Quelle gegen das Tiefenvideo
-          // erst hier starten, damit in Live das versteckte Video nicht lädt
-          document.querySelector(".hero-video").play();
-          init_hero_tiefe();
-        }
-      }
-
-      // Tiefen-Parallax im Hero: Mausposition als --tiefe-x/y (-1 bis 1), weich nachgezogen. Nur Maus, nicht bei reduzierter Bewegung.
-      function init_hero_tiefe() {
-        const hero = document.querySelector(".hero");
-        if (!hero || !matchMedia("(hover: hover) and (pointer: fine)").matches
-          || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-        let zielX = 0, zielY = 0, x = 0, y = 0, frame = 0;
-        function schritt() {
-          x += (zielX - x) * 0.08;
-          y += (zielY - y) * 0.08;
-          hero.style.setProperty("--tiefe-x", x.toFixed(4));
-          hero.style.setProperty("--tiefe-y", y.toFixed(4));
-          frame = Math.abs(zielX - x) + Math.abs(zielY - y) > 0.001 ? requestAnimationFrame(schritt) : 0;
-        }
-        function ziel(nx, ny) {
-          zielX = nx; zielY = ny;
-          if (!frame) frame = requestAnimationFrame(schritt);
-        }
-        hero.addEventListener("pointermove", function (event) {
-          const box = hero.getBoundingClientRect();
-          ziel((event.clientX - box.left) / box.width * 2 - 1, (event.clientY - box.top) / box.height * 2 - 1);
-        }, { passive: true });
-        hero.addEventListener("pointerleave", function () { ziel(0, 0); });
-      }
-
-      function init_vorschau_header() {
-        const headerbox = document.getElementById("headerbox");
-        if (!headerbox) {
+          const antwort = await fetch("index.html", { cache: "no-cache" });
+          if (!antwort.ok) throw new Error("HTTP " + antwort.status);
+          seite = await antwort.text();
+        } catch (fehler) {
+          console.error("Startseite konnte nicht geladen werden:", fehler);
+          document.body.textContent = "Die Vorschau konnte nicht geladen werden. Bitte neu laden.";
           return;
         }
 
-        // Renamed so toggle_menu() no longer swaps the text to "Schließen".
-        const label = headerbox.querySelector(".menu-toggle__label");
-        if (label) {
-          label.className = "menu-toggle__text";
-        }
-
-        // Artikel in eigenem span: das Vollbild-Menü auf dem Handy zeigt nur "Sound", "Events" ...
-        headerbox.querySelectorAll(".site-navigation a").forEach(function (link) {
-          const text = link.firstChild;
-          const treffer = text && text.nodeType === Node.TEXT_NODE && text.textContent.match(/^(\s*(?:Der|Die|Das) )(.*)$/s);
-          if (treffer) {
-            text.textContent = treffer[2];
-            link.insertAdjacentHTML("afterbegin", '<span class="nav-artikel">' + treffer[1] + '</span>');
-          }
-        });
-        init_menu_fit(headerbox.querySelector(".site-navigation"));
-
-        headerbox.insertAdjacentHTML("beforeend", '<button class="nav-top" type="button" aria-label="Zum Seitenanfang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"></path></svg></button>');
-        headerbox.querySelector(".nav-top").addEventListener("click", function () {
-          const topButton = document.getElementById("to-top");
-          if (topButton) {
-            topButton.click();
-          }
-        });
-
-        init_two_color_bar(headerbox);
-      }
-
-      // Handy-Vollbild-Menü: alle Wörter gleich groß, das breiteste füllt die Breite
-      function init_menu_fit(nav) {
-        if (!nav) {
-          return;
-        }
-        const handy = matchMedia("(max-width: 800px)");
-        function fit() {
-          if (!handy.matches) {
-            nav.style.removeProperty("--menu-size");
-            return;
-          }
-          nav.style.setProperty("--menu-size", "100px");
-          const stil = getComputedStyle(nav);
-          const platz = nav.clientWidth - parseFloat(stil.paddingLeft) - parseFloat(stil.paddingRight);
-          const breitestes = Math.max.apply(null, Array.from(nav.querySelectorAll("a"), function (a) { return a.scrollWidth; }));
-          nav.style.setProperty("--menu-size", Math.floor(100 * platz / breitestes * 10) / 10 + "px");
-        }
-        window.addEventListener("resize", fit);
-        // Beim Öffnen neu messen: beim Laden ist die Schrift evtl. noch nicht da
-        document.getElementById("menu-toggle").addEventListener("click", fit);
-        document.fonts.ready.then(fit);
-        fit();
-      }
-
-      function init_two_color_bar(headerbox) {
-        const fill = headerbox.cloneNode(true);
-        fill.classList.add("headerbox-fill");
-        fill.setAttribute("aria-hidden", "true");
-        fill.inert = true;
-        fill.removeAttribute("id");
-        fill.querySelectorAll("[id]").forEach(function (element) {
-          element.removeAttribute("id");
-        });
-        headerbox.after(fill);
-
-        // Hover paints the item (in both layers) in the color opposite to the one covering most of it.
-        const copies = fill.querySelectorAll(".site-navigation a, .nav-top");
-        const items = headerbox.querySelectorAll(".site-navigation a, .nav-top");
-        function update_hover() {
-          const box = fill.getBoundingClientRect();
-          const edge = box.left + box.width * parseFloat(fill.style.getPropertyValue("--fill") || 0) / 100;
-          items.forEach(function (item, index) {
-            const active = item.matches(":hover, :focus-visible");
-            const rect = item.getBoundingClientRect();
-            const mostlyOrange = edge - rect.left > rect.width / 2;
-            [item, copies[index]].forEach(function (element) {
-              element.classList.toggle("hover-blue", active && mostlyOrange);
-              element.classList.toggle("hover-orange", active && !mostlyOrange);
-            });
-          });
-        }
-        items.forEach(function (item) {
-          ["pointerenter", "pointerleave", "focus", "blur"].forEach(function (type) {
-            item.addEventListener(type, update_hover);
-          });
-        });
-
-        const content = document.getElementById("content");
-        // The fill crosses into a menu item as soon as its section enters the screen, and is at
-        // the item's middle when the section covers half of it. The mobile bar
-        // shows no items, so there every section gets an equal share instead.
-        function update_fill() {
-          const box = fill.getBoundingClientRect();
-          const origin = content.getBoundingClientRect().top - content.scrollTop;
-          const links = fill.querySelectorAll(".site-navigation a");
-          const points = [[0, 0]];
-          links.forEach(function (link, index) {
-            const section = document.getElementById(link.hash.slice(1));
-            if (!section) {
-              return;
-            }
-            const rect = link.getBoundingClientRect();
-            const top = section.getBoundingClientRect().top - origin;
-            const left = rect.width ? (rect.left - box.left) / box.width : (index + 1) / (links.length + 1);
-            const width = rect.width ? rect.width / box.width : 1 / (links.length + 1);
-            points.push(
-              [top - content.clientHeight, left],
-              [top - content.clientHeight / 2, left + width / 2]
-            );
-          });
-          points.push([content.scrollHeight - content.clientHeight, 1]);
-          fill.style.setProperty("--fill", map_progress(points, content.scrollTop) * 100 + "%");
-          update_hover();
-
-          // Show the bar once 50px of the first section after the hero are on screen.
-          // Own class: common.js toggles is-visible at a later point, and sharing it made the bar stutter.
-          const first = document.getElementById("sound").getBoundingClientRect().top - origin;
-          const showAt = Math.max(first - content.clientHeight + 50, 50);
-          document.getElementById("header").classList.toggle("is-shown", content.scrollTop >= showAt);
-        }
-        content.addEventListener("scroll", update_fill, { passive: true });
-        window.addEventListener("resize", update_fill);
-        update_fill();
-      }
-
-      // Linear interpolation between [scroll position, fill ratio] points, sorted by scroll position.
-      function map_progress(points, position) {
-        for (let i = 1; i < points.length; i++) {
-          const from = points[i - 1];
-          const to = points[i];
-          if (position < to[0]) {
-            return from[1] + (to[1] - from[1]) * Math.max(position - from[0], 0) / (to[0] - from[0]);
-          }
-        }
-        return points[points.length - 1][1];
-      }
-
-      load_components(["header", "footer"]);
+        if (variante === "vorschau") seite = mit_upcoming_event(seite);
+        const extras = document.getElementById("extras-alle").innerHTML
+          + (variante === "vorschau" ? document.getElementById("extras-vorschau").innerHTML : "");
+        document.open();
+        document.write(seite
+          .replace("</title>", " – Vorschau</title>")
+          .replace("</head>", function () { return extras + "</head>"; }));
+        document.close();
+      })();
     </script>
   </head>
 
-  <body class="home is-loading">
-    <script>
-      // vorschau.css hängt an body.vorschau
-      if (VARIANTE !== "live") {
-        document.body.classList.add("vorschau");
-      }
-    </script>
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-  <!-- Affinity stack: HSL shift -> Curves -> Recolor -> Brightness/Contrast -->
-  <filter id="tl-teal" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
-    <feColorMatrix type="saturate" values="0.38"/>
-    <feComponentTransfer><feFuncR type="linear" slope="0.77" intercept="0.23"/><feFuncG type="linear" slope="0.77" intercept="0.23"/><feFuncB type="linear" slope="0.77" intercept="0.23"/></feComponentTransfer>
-    <feComponentTransfer><feFuncR type="table" tableValues="0.000 0.014 0.029 0.045 0.061 0.077 0.094 0.111 0.128 0.145 0.161 0.178 0.194 0.210 0.226 0.241 0.255 0.269 0.281 0.293 0.304 0.314 0.322 0.330 0.336 0.340 0.343 0.344 0.344 0.342 0.339 0.336 0.331 0.325 0.318 0.310 0.302 0.293 0.283 0.273 0.263 0.252 0.241 0.230 0.215 0.192 0.165 0.135 0.104 0.073 0.045 0.022 0.004 0.000 0.000 0.007 0.022 0.041 0.063 0.087 0.113 0.142 0.172 0.204 0.237 0.270 0.305 0.340 0.374 0.409 0.443 0.477 0.509 0.540 0.569 0.596 0.622 0.644 0.666 0.688 0.709 0.730 0.750 0.770 0.789 0.808 0.826 0.843 0.860 0.876 0.892 0.907 0.921 0.934 0.947 0.958 0.969 0.979 0.988 0.996 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 0.999 0.994 0.989 0.983 0.978 0.972 0.967 0.962 0.957 0.953 0.950 0.947 0.946 0.945 0.946 0.946 0.947 0.947"/><feFuncG type="table" tableValues="0.000 0.014 0.029 0.045 0.061 0.077 0.094 0.111 0.128 0.145 0.161 0.178 0.194 0.210 0.226 0.241 0.255 0.269 0.281 0.293 0.304 0.314 0.322 0.330 0.336 0.340 0.343 0.344 0.344 0.342 0.339 0.336 0.331 0.325 0.318 0.310 0.302 0.293 0.283 0.273 0.263 0.252 0.241 0.230 0.215 0.192 0.165 0.135 0.104 0.073 0.045 0.022 0.004 0.000 0.000 0.007 0.022 0.041 0.063 0.087 0.113 0.142 0.172 0.204 0.237 0.270 0.305 0.340 0.374 0.409 0.443 0.477 0.509 0.540 0.569 0.596 0.622 0.644 0.666 0.688 0.709 0.730 0.750 0.770 0.789 0.808 0.826 0.843 0.860 0.876 0.892 0.907 0.921 0.934 0.947 0.958 0.969 0.979 0.988 0.996 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 0.999 0.994 0.989 0.983 0.978 0.972 0.967 0.962 0.957 0.953 0.950 0.947 0.946 0.945 0.946 0.946 0.947 0.947"/><feFuncB type="table" tableValues="0.000 0.014 0.029 0.045 0.061 0.077 0.094 0.111 0.128 0.145 0.161 0.178 0.194 0.210 0.226 0.241 0.255 0.269 0.281 0.293 0.304 0.314 0.322 0.330 0.336 0.340 0.343 0.344 0.344 0.342 0.339 0.336 0.331 0.325 0.318 0.310 0.302 0.293 0.283 0.273 0.263 0.252 0.241 0.230 0.215 0.192 0.165 0.135 0.104 0.073 0.045 0.022 0.004 0.000 0.000 0.007 0.022 0.041 0.063 0.087 0.113 0.142 0.172 0.204 0.237 0.270 0.305 0.340 0.374 0.409 0.443 0.477 0.509 0.540 0.569 0.596 0.622 0.644 0.666 0.688 0.709 0.730 0.750 0.770 0.789 0.808 0.826 0.843 0.860 0.876 0.892 0.907 0.921 0.934 0.947 0.958 0.969 0.979 0.988 0.996 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 0.999 0.994 0.989 0.983 0.978 0.972 0.967 0.962 0.957 0.953 0.950 0.947 0.946 0.945 0.946 0.946 0.947 0.947"/></feComponentTransfer>
-    <feColorMatrix type="matrix" values="0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0 0 0 1 0"/>
-    <feComponentTransfer result="teal">
-      <feFuncR type="table" tableValues="0.055 0.066 0.077 0.087 0.098 0.109 0.120 0.131 0.141 0.152 0.163 0.174 0.185 0.197 0.208 0.220 0.231 0.243 0.254 0.266 0.277 0.291 0.313 0.336 0.359 0.381 0.404 0.427 0.511 0.610 0.709 0.755 0.765"/>
-      <feFuncG type="table" tableValues="0.196 0.234 0.272 0.311 0.349 0.387 0.425 0.464 0.502 0.540 0.578 0.614 0.635 0.655 0.676 0.696 0.717 0.738 0.758 0.779 0.799 0.817 0.823 0.829 0.835 0.841 0.848 0.854 0.875 0.901 0.927 0.939 0.941"/>
-      <feFuncB type="table" tableValues="0.192 0.229 0.265 0.301 0.338 0.374 0.411 0.447 0.483 0.520 0.556 0.591 0.612 0.633 0.654 0.675 0.696 0.716 0.737 0.758 0.779 0.797 0.804 0.811 0.818 0.824 0.831 0.838 0.862 0.890 0.918 0.931 0.933"/>
-    </feComponentTransfer>
-    <!-- "Pixel" layer: dark/white threshold mask of the photo, multiplied on top -->
-    <feColorMatrix in="SourceGraphic" type="matrix" values="0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0 0 0 1 0"/>
-    <feComponentTransfer result="mask"><feFuncR type="discrete" tableValues="0.3 0.3 0.3 0.3 0.3 0.3 0.3 0.3 0.3 1 1 1 1 1 1 1 1 1 1 1"/><feFuncG type="discrete" tableValues="0.3 0.3 0.3 0.3 0.3 0.3 0.3 0.3 0.3 1 1 1 1 1 1 1 1 1 1 1"/><feFuncB type="discrete" tableValues="0.3 0.3 0.3 0.3 0.3 0.3 0.3 0.3 0.3 1 1 1 1 1 1 1 1 1 1 1"/></feComponentTransfer>
-    <feBlend in="teal" in2="mask" mode="multiply"/>
-  </filter>
-</svg>
-    <a class="skip-link" href="#content">Zum Inhalt springen</a>
-
-    <header id="header" aria-label="Seitenkopf"></header>
-
-    <main id="content" tabindex="-1">
-      <section class="hero" id="start" data-nav-section aria-labelledby="hero-title">
-        <div class="hero-media" aria-hidden="true">
-          <img class="hero-image hero-image--mono" src="media/image/hero.webp" alt="" width="1920" height="1277" fetchpriority="high">
-          <img class="hero-image hero-image--color" src="media/image/hero.webp" alt="" width="1920" height="1277">
-          <!-- Vorschau: das Sunny-Video mit Teal-Filter statt des Fotos; mit WebGL2 + Maus zeigt hero-relief.js stattdessen das Tiefenvideo als Gips-Relief -->
-          <video class="hero-video fx-teal nur-vorschau" src="media/video/sunny.mp4" data-tiefe="media/video/tiefenquelle-tiefe.mp4" poster="media/image/video-poster.webp" muted loop playsinline preload="none"></video>
-        </div>
-
-        <figure class="hero-portrait">
-          <img class="hero-portrait-image" src="media/image/portrait-stairs.webp" alt="Trio Lemaître an einer Außentreppe" width="1277" height="1920">
-        </figure>
-
-        <h1 class="hero-title" id="hero-title">
-          <img src="images/wortmarke_hero.svg" alt="Trio Lemaître">
-        </h1>
-
-        <div class="hero-actions">
-          <a class="button-link" href="#sound">
-            <span>Uns kennenlernen</span>
-            <span class="button-link__arrow" aria-hidden="true">↓</span>
-          </a>
-          <a class="button-link button-link--secondary" href="#kontakt">
-            <span>Band anfragen</span>
-            <span class="button-link__arrow" aria-hidden="true">↗</span>
-          </a>
-        </div>
-
-        <div class="hero-intro">
-          <p class="hero-intro__text">Das Familien-Trio ist seit gut 10 Jahren gemeinsam musikalisch unterwegs: Angefangen mit Straßenmusik und überwiegend Coversongs, spielen die Cousins heute vor allem Eigenkompositionen.</p>
-        </div>
-      </section>
-
-      <section class="sound" id="sound" data-nav-section aria-labelledby="sound-title">
-        <div class="section-inner">
-          <div class="sound-heading">
-            <div data-reveal>
-              <p class="eyebrow nur-live">Der Sound</p>
-              <h2 id="sound-title"><span class="nur-live">Jazz, Soul<br>&amp; <span class="font-baskerville">Hip-Hop.</span></span><span class="nur-vorschau">Unser <span class="font-baskerville">Sound.</span></span></h2>
-            </div>
-            <div data-reveal>
-              <blockquote class="nur-live">„Fünf Stücke, fünf Perspektiven auf den Sound des Trios.“</blockquote>
-              <p class="nur-live">Zwischen Jazz, Soul und Hip-Hop entsteht ein Livesound mit Groove, Raum für Improvisation und eigener Handschrift. Die Sessions unten zeigen, wie das klingt.</p>
-              <p class="nur-vorschau">Zwischen Jazz, Soul und Hip-Hop entsteht ein Livesound mit Groove, Raum für Improvisation und eigener Handschrift. Die fünf Sessions unten sind fünf Perspektiven darauf, wie das klingt.</p>
-            </div>
-          </div>
-
-          <div class="player-layout" data-reveal>
-            <!-- Vorschau: Thumbnails statt Liste; ein Klick holt den Player in die Kachel (video-feld in vorschau.css) -->
-            <ul class="video-feld nur-vorschau" aria-label="Live Sessions">
-              <li class="video-kachel">
-                <button class="video-kachel__knopf" type="button">
-                  <img src="media/image/thumb-sunny.webp" alt="" width="640" height="360" loading="lazy">
-                  <span class="video-kachel__titel">Sunny</span>
-                </button>
-              </li>
-              <li class="video-kachel">
-                <button class="video-kachel__knopf" type="button">
-                  <img src="media/image/thumb-black-orpheus.webp" alt="" width="640" height="360" loading="lazy">
-                  <span class="video-kachel__titel">Black Orpheus</span>
-                </button>
-              </li>
-              <li class="video-kachel">
-                <button class="video-kachel__knopf" type="button">
-                  <img src="media/image/thumb-get-out.webp" alt="" width="640" height="360" loading="lazy">
-                  <span class="video-kachel__titel">Get Out</span>
-                </button>
-              </li>
-              <li class="video-kachel">
-                <button class="video-kachel__knopf" type="button">
-                  <img src="media/image/thumb-sir-duke.webp" alt="" width="640" height="360" loading="lazy">
-                  <span class="video-kachel__titel">Sir Duke</span>
-                </button>
-              </li>
-              <li class="video-kachel">
-                <button class="video-kachel__knopf" type="button">
-                  <img src="media/image/thumb-army-of-me.webp" alt="" width="640" height="360" loading="lazy">
-                  <span class="video-kachel__titel">Army of Me</span>
-                </button>
-              </li>
-            </ul>
-            <div class="sound-video-stack">
-              <div class="video-frame">
-                <div class="video-wrapper">
-                  <video id="session-player" preload="none" playsinline poster="media/image/video-poster.webp" aria-label="Live Session: Sunny">
-                    <source src="media/video/sunny.mp4" type="video/mp4">
-                    Dein Browser unterstützt das Video-Element nicht.
-                  </video>
-                  
-                  <button class="video-start-button" type="button" aria-label="Video abspielen">
-                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-                  </button>
-                  <div class="video-controls-slot">
-              <div class="custom-video-controls is-hidden" aria-label="Video-Steuerung">
-                    <button class="control-btn play-pause-btn" aria-label="Abspielen">
-                      <svg class="icon icon-play" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M8 5v14l11-7z"/>
-                      </svg>
-                      <svg class="icon icon-pause" viewBox="0 0 24 24" fill="currentColor" style="display: none;">
-                        <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
-                      </svg>
-                    </button>
-                    <span class="video-titel nur-vorschau" id="session-title">Sunny</span>
-
-                    <div class="fullscreen-progress">
-                      <span class="time-display current-time">00:00</span>
-                      <div class="slider-wrapper">
-                        <div class="slider-track-fill fullscreen-progress-fill" style="width: 0%;"></div>
-                        <input type="range" class="fullscreen-progress-slider" min="0" max="100" value="0" step="0.01" aria-label="Videofortschritt im Vollbild">
-                      </div>
-                      <span class="time-display duration-time">00:00</span>
-                    </div>
-                    <div class="volume-container">
-                      <button class="control-btn mute-btn" aria-label="Stummschalten">
-                        <svg class="icon icon-volume-up" viewBox="0 0 24 24" fill="currentColor">
-                          <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
-                        </svg>
-                        <svg class="icon icon-volume-off" viewBox="0 0 24 24" fill="currentColor" style="display: none;">
-                          <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.21.05-.42.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>
-                        </svg>
-                      </button>
-                      <div class="slider-wrapper volume-slider-wrapper">
-                        <div class="slider-track-fill volume-track-fill" style="width: 85%;"></div>
-                        <input type="range" class="volume-slider" min="0" max="1" value="0.85" step="0.01" aria-label="Lautstärke">
-                      </div>
-                    </div>
-
-                    <button class="control-btn fullscreen-btn" aria-label="Vollbild">
-                      <svg class="icon icon-fullscreen-enter" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>
-                      </svg>
-                      <svg class="icon icon-fullscreen-exit" viewBox="0 0 24 24" fill="currentColor" style="display: none;">
-                        <path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/>
-                      </svg>
-                    </button>
-                  </div>
-                  </div>
-                </div>
-
-              </div>
-
-
-            </div>
-
-            <div class="player-panel nur-live">
-            <div class="session-list" aria-label="Live Sessions auswählen">
-              <div class="session-track">
-<div class="slider-track-fill progress-track-fill" style="width: 0%;" aria-hidden="true"></div>
-<input type="range" class="progress-slider" min="0" max="100" value="0" step="0.01" aria-label="Videofortschritt">
-<button class="session-button is-active" type="button" data-media-index="0" aria-pressed="true">
-                <span class="session-button__number">01</span>
-                <span class="session-button__title">Sunny</span>
-                <span class="session-button__arrow" aria-hidden="true">▶</span>
-              </button>
-</div>
-              <div class="session-track">
-<button class="session-button" type="button" data-media-index="1" aria-pressed="false">
-                <span class="session-button__number">02</span>
-                <span class="session-button__title">Black Orpheus</span>
-                <span class="session-button__arrow" aria-hidden="true">▶</span>
-              </button>
-</div>
-              <div class="session-track">
-<button class="session-button" type="button" data-media-index="2" aria-pressed="false">
-                <span class="session-button__number">03</span>
-                <span class="session-button__title">Get Out</span>
-                <span class="session-button__arrow" aria-hidden="true">▶</span>
-              </button>
-</div>
-              <div class="session-track">
-<button class="session-button" type="button" data-media-index="3" aria-pressed="false">
-                <span class="session-button__number">04</span>
-                <span class="session-button__title">Sir Duke</span>
-                <span class="session-button__arrow" aria-hidden="true">▶</span>
-              </button>
-</div>
-              <div class="session-track">
-<button class="session-button" type="button" data-media-index="4" aria-pressed="false">
-                <span class="session-button__number">05</span>
-                <span class="session-button__title">Army of Me</span>
-                <span class="session-button__arrow" aria-hidden="true">▶</span>
-              </button>
-</div>
-              <div class="session-track">
-<a class="session-button session-button--instagram" href="https://www.instagram.com/triolemaitre" target="_blank" rel="noreferrer">
-                <span class="session-button__title">Weitere Eindrücke auf Instagram</span>
-                <svg class="session-button__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
-                  <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" stroke-width="1.8"></rect>
-                  <circle cx="12" cy="12" r="4.1" stroke="currentColor" stroke-width="1.8"></circle>
-                  <circle cx="17.4" cy="6.8" r="1.1" fill="currentColor"></circle>
-                </svg>
-              </a>
-</div>
-            </div>
-            </div>
-          </div>
-
-          <div class="sound-instagram upcoming-tickets__buttons nur-vorschau" data-reveal>
-            <a class="button-link button-link--primary" href="https://www.instagram.com/triolemaitre" target="_blank" rel="noreferrer">
-              <span>Weitere Eindrücke auf Instagram</span>
-              <svg class="button-link__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.1"/><circle cx="17.4" cy="6.8" r="0.6"/></svg>
-            </a>
-          </div>
-          <script>
-            // Kachel öffnen: Player in die Kachel holen und abspielen; Cursor wird über Kacheln und pausiertem Video zum Play-, über laufendem zum Pause-Knopf
-            (function () {
-              if (VARIANTE === "live") return;
-              const player = document.getElementById("session-player");
-              const wrapper = player.closest(".video-wrapper");
-              const feld = document.querySelector(".video-feld");
-              const kacheln = Array.from(feld.children);
-              // Plätze rund ums große Video (data-platz, CSS). Jede Kachel hat ihre Seite, die zweite nimmt den Platz der geöffneten.
-              // Ist schon eins offen, tauschen nur die beiden: nichts springt quer übers Feld
-              const heim = ["lo", null, "ro", "lu", "ru"];
-              kacheln.forEach(function (kachel, i) {
-                const knopf = kachel.querySelector(".video-kachel__knopf");
-                knopf.addEventListener("click", function () {
-                  const offen = feld.querySelector(".is-open");
-                  if (offen) {
-                    offen.dataset.platz = kachel.dataset.platz;
-                  } else {
-                    kacheln.forEach(function (k, j) { k.dataset.platz = heim[j] || heim[i]; });
-                  }
-                  kachel.dataset.platz = "mitte";
-                  kacheln.forEach(function (k) { k.classList.toggle("is-open", k === kachel); });
-                  player.poster = knopf.querySelector("img").src; // bis das Video läuft, steht sein eigenes Bild da
-                  kachel.appendChild(wrapper);
-                  select_media(i, true);
-                });
-              });
-              let x = -1, y = -1;
-              function cursor_play(ziel) {
-                const cursor = document.querySelector(".custom-cursor");
-                if (!cursor || !(ziel instanceof Element)) return;
-                // Session-Player oder Rückblick-Video (Live-Auftritte): über dem Bild Play/Pause, über der Leiste der Punkt
-                const flaeche = ziel.closest("video, .video-start-button");
-                const video = flaeche && flaeche.closest(".video-wrapper").querySelector("video");
-                cursor.classList.toggle("is-play", Boolean(ziel.closest(".video-kachel__knopf")) || Boolean(video && video.paused));
-                cursor.classList.toggle("is-pause", Boolean(video && !video.paused));
+  <body>
+    <template id="extras-alle">
+      <meta name="robots" content="noindex, nofollow">
+      <style>
+        .varianten-umschalter {
+          position: fixed; left: 12px; top: 12px; z-index: 999; /* unter dem Custom Cursor (1000) */
+          width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+          background: rgba(20, 20, 20, 0.85); color: #fff; font: 600 12px/1 system-ui, sans-serif;
+        }
+        .varianten-umschalter:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+      </style>
+      <script>
+        document.addEventListener("DOMContentLoaded", function () {
+          let live = false;
+          try { live = localStorage.getItem("tl-variante") === "live"; } catch (e) {}
+          const knopf = document.createElement("button");
+          knopf.type = "button";
+          knopf.className = "varianten-umschalter";
+          knopf.textContent = live ? "L" : "V";
+          knopf.setAttribute("aria-label", live ? "Zu Vorschau wechseln" : "Zu Live wechseln");
+          knopf.addEventListener("click", function () {
+            // Scrollstelle als Sektion + Anteil merken, weil die Varianten unterschiedlich hoch sind
+            const sektion = Array.from(document.querySelectorAll("#content > section[id]")).findLast(function (s) { return s.getBoundingClientRect().top <= 1; });
+            try {
+              localStorage.setItem("tl-variante", live ? "vorschau" : "live");
+              if (sektion) {
+                const rect = sektion.getBoundingClientRect();
+                sessionStorage.setItem("tl-scroll", JSON.stringify({ id: sektion.id, anteil: -rect.top / rect.height }));
               }
-              document.addEventListener("pointermove", function (event) {
-                x = event.clientX;
-                y = event.clientY;
-                cursor_play(event.target);
-              }, { passive: true });
-              // Ohne Mausbewegung neu schauen, was unter dem Cursor liegt: nach Play/Pause und wenn die Kacheln umgezogen sind
-              function neu_pruefen() {
-                if (x >= 0) cursor_play(document.elementFromPoint(x, y));
-              }
-              feld.addEventListener("transitionend", neu_pruefen);
-              // Capture am Dokument: Medien-Events steigen nicht auf, und das Rückblick-Video steht beim Ausführen noch nicht im HTML
-              ["play", "pause"].forEach(function (typ) {
-                document.addEventListener(typ, neu_pruefen, true);
-              });
-            })();
-          </script>
-        </div>
-      </section>
+            } catch (e) {}
+            location.reload();
+          });
+          document.body.appendChild(knopf);
+        });
+        window.addEventListener("load", function () {
+          let stelle = null;
+          try {
+            stelle = JSON.parse(sessionStorage.getItem("tl-scroll"));
+            sessionStorage.removeItem("tl-scroll");
+          } catch (e) {}
+          const sektion = stelle && document.getElementById(stelle.id);
+          if (!sektion) return;
+          const rect = sektion.getBoundingClientRect();
+          window.scrollTo({ top: window.scrollY + rect.top + stelle.anteil * rect.height, behavior: "instant" });
+        });
+      </script>
+    </template>
 
-      <section class="events" id="events" data-nav-section aria-labelledby="events-title">
-        <div class="section-inner">
-          <div class="events-heading">
-            <div data-reveal>
-              <p class="eyebrow nur-live">Die Events</p>
-              <h2 id="events-title">Live-Auftritte</h2>
-            </div>
-            <div class="nur-vorschau" data-reveal>
-              <p>Ob Festival, Konzertsaal oder besonderer Abend: Wir bringen pulsierende Grooves, Rap und spontane Improvisation auf die Bühne – vom zarten Gesang bis zum Bounce des Beats, immer mit eigener Handschrift.</p>
-            </div>
-          </div>
-
-          <div class="events-list" data-reveal>
-            <article class="upcoming-event" id="upcoming" aria-label="Live im Hofgut Rosenau">
-              <figure class="upcoming-flyer nur-live">
-                <img src="media/image/flyer-rosenau-2026-11-04.webp" alt="Flyer: Trio Lemaître live im Hofgut Rosenau, Tübingen, Mittwoch 4.11.26, 19 Uhr" width="900" height="1600" loading="lazy">
-              </figure>
-
-              <!-- Vorschau: Fächer aus aktuellem und vergangenen Flyern; data-event wählt, was rechts steht -->
-              <ul class="past-shelf nur-vorschau" aria-label="Konzerte">
-                <li class="past-show is-open">
-                  <button type="button" aria-expanded="true" data-event="upcoming">
-                    <img src="media/image/flyer-rosenau-2026-11-04.webp" alt="Flyer: Trio Lemaître live im Hofgut Rosenau, Tübingen, Mittwoch 4.11.26, 19 Uhr" width="900" height="1600" loading="lazy">
-                  </button>
-                </li>
-                <li class="past-show">
-                  <button type="button" aria-expanded="false" data-event="recap-piccolo">
-                    <img src="media/image/flyer-piccolo-2026-05-14.webp" alt="Flyer: Trio Lemaître, Blues Jazz Hip Hop im Piccolo Sole d'Oro, Tübingen, 14.05.26, 17:30" width="800" height="1600" loading="lazy">
-                  </button>
-                </li>
-              </ul>
-
-              <div class="upcoming-details" data-panel="upcoming">
-                <h3 class="blitz-badge nur-vorschau">
-                  <svg class="blitz-badge__bolt" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M13.5 1 4 13.5h6.5L9 23l11-13.5h-6.8z"/></svg>
-                  <span>Upcoming Event</span>
-                </h3>
-
-                <div class="upcoming-box">
-                <!-- Vorschau: jede Zeile Icon + Hauptangabe + kleine Zusatzzeile -->
-                <dl class="upcoming-facts nur-vorschau">
-                  <div class="upcoming-fact">
-                    <dt><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="1.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="visually-hidden">Datum</span></dt>
-                    <dd>Mittwoch, 4.11.26<small>Beginn 19:00 Uhr</small></dd>
-                  </div>
-                  <div class="upcoming-fact">
-                    <dt><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg><span class="visually-hidden">Ort</span></dt>
-                    <dd>Hofgut Rosenau<small>Rosenau 15, Tübingen</small></dd>
-                  </div>
-                  <div class="upcoming-fact">
-                    <dt><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 7h17v3a2 2 0 0 0 0 4v3h-17v-3a2 2 0 0 0 0-4z"/><path d="M14.5 7v10" stroke-dasharray="1.6 1.8"/></svg><span class="visually-hidden">Eintritt</span></dt>
-                    <dd>14&nbsp;€<small>Ermäßigt 7&nbsp;€ (Schüler &amp; Studenten)</small></dd>
-                  </div>
-                  <div class="upcoming-fact">
-                    <dt><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3.5h12l-1.4 9a4.7 4.7 0 0 1-9.2 0z"/><path d="M12 17v3.5M8.5 20.5h7M6.6 8h10.8"/></svg><span class="visually-hidden">Bar</span></dt>
-                    <dd>Bar geöffnet<small>Kein Verzehr</small></dd>
-                  </div>
-                </dl>
-                <dl class="upcoming-list nur-live">
-                  <div class="upcoming-row">
-                    <dt>Datum</dt>
-                    <dd>Mittwoch, 4.11.26</dd>
-                  </div>
-                  <div class="upcoming-row">
-                    <dt>Beginn</dt>
-                    <dd>19:00 Uhr</dd>
-                  </div>
-                  <div class="upcoming-row">
-                    <dt>Ort</dt>
-                    <dd>Hofgut Rosenau<br><small>Rosenau 15, Tübingen</small></dd>
-                  </div>
-                  <div class="upcoming-row">
-                    <dt>Eintritt</dt>
-                    <dd>14&nbsp;€<br><small>Ermäßigt 7&nbsp;€ (Schüler &amp; Studenten)</small></dd>
-                  </div>
-                  <div class="upcoming-row">
-                    <dt>Bar</dt>
-                    <dd>Geöffnet<br><small>Kein Verzehr</small></dd>
-                  </div>
-                </dl>
-
-                <div class="upcoming-tickets">
-                  <p class="upcoming-tickets__label">Ticketreservierung</p>
-                  <div class="upcoming-tickets__buttons nur-vorschau">
-                    <a class="button-link button-link--primary" href="mailto:mail@hofgutrosenau-tuebingen.de?subject=Ticketreservierung%20Trio%20Lema%C3%AEtre%20am%204.11.26">
-                      <span><span class="button-link__value">mail@hofgutrosenau-tuebingen.de</span></span>
-                      <svg class="button-link__icon nur-vorschau" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5.5" width="18" height="13" rx="1.5"/><path d="m3.5 6.5 8.5 7 8.5-7"/></svg>
-                      <span class="button-link__arrow nur-live" aria-hidden="true">↗</span>
-                    </a>
-                    <a class="button-link button-link--phone" href="tel:+49707168866">
-                      <span><span class="button-link__value">07071 68866</span></span>
-                      <svg class="button-link__icon nur-vorschau" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 3.5h3.5l1.7 4.3-2.2 1.4a11 11 0 0 0 6.8 6.8l1.4-2.2 4.3 1.7V19a1.5 1.5 0 0 1-1.5 1.5A16.5 16.5 0 0 1 3.5 5 1.5 1.5 0 0 1 5 3.5z"/></svg>
-                      <span class="button-link__arrow nur-live" aria-hidden="true">↗</span>
-                    </a>
-                  </div>
-                  <div class="upcoming-tickets__actions nur-live">
-                    <a class="ticket-box ticket-box--mail" href="mailto:mail@hofgutrosenau-tuebingen.de?subject=Ticketreservierung%20Trio%20Lema%C3%AEtre%20am%204.11.26">
-                      <span class="ticket-box__label">Per Mail reservieren <span aria-hidden="true">↗</span></span>
-                      <span class="ticket-box__value">mail@hofgutrosenau-tuebingen.de</span>
-                    </a>
-                    <a class="ticket-box ticket-box--phone" href="tel:+49707168866">
-                      <span class="ticket-box__label">Anrufen <span aria-hidden="true">↗</span></span>
-                      <span class="ticket-box__value">07071 68866</span>
-                    </a>
-                  </div>
-                  <p class="upcoming-tickets__note">Restkarten gibt es außerdem an der Abendkasse.</p>
-                </div>
-                </div>
-              </div>
-
-              <!-- Rückblick auf ein vergangenes Konzert. Platzhalter: Bilder/Video sind vorhandene Medien, bis echte vom Abend da sind -->
-              <div class="event-recap nur-vorschau" data-panel="recap-piccolo" inert>
-                <div class="upcoming-box">
-                  <h3 class="event-recap__titel">Rückblick<small>Piccolo Sole d'Oro, Tübingen · 14.05.26</small></h3>
-                  <!-- Gleiche Leiste wie die Sessions oben (init_video_controls in common.js, Styles unter .event-recap .video-wrapper) -->
-                  <div class="video-wrapper event-recap__video">
-                    <video preload="none" playsinline poster="media/image/thumb-black-orpheus.webp" aria-label="Recap-Video vom Abend im Piccolo Sole d'Oro">
-                      <source src="media/video/black-orpheus.mp4" type="video/mp4">
-                    </video>
-                    <button class="video-start-button" type="button" aria-label="Video abspielen">
-                      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-                    </button>
-                    <div class="video-controls-slot">
-                <div class="custom-video-controls is-hidden" aria-label="Video-Steuerung">
-                      <button class="control-btn play-pause-btn" aria-label="Abspielen">
-                        <svg class="icon icon-play" viewBox="0 0 24 24" fill="currentColor">
-                          <path d="M8 5v14l11-7z"/>
-                        </svg>
-                        <svg class="icon icon-pause" viewBox="0 0 24 24" fill="currentColor" style="display: none;">
-                          <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
-                        </svg>
-                      </button>
-                      <span class="video-titel nur-vorschau">Piccolo Sole d'Oro</span>
-
-                      <div class="fullscreen-progress">
-                        <span class="time-display current-time">00:00</span>
-                        <div class="slider-wrapper">
-                          <div class="slider-track-fill fullscreen-progress-fill" style="width: 0%;"></div>
-                          <input type="range" class="fullscreen-progress-slider" min="0" max="100" value="0" step="0.01" aria-label="Videofortschritt im Vollbild">
-                        </div>
-                        <span class="time-display duration-time">00:00</span>
-                      </div>
-                      <div class="volume-container">
-                        <button class="control-btn mute-btn" aria-label="Stummschalten">
-                          <svg class="icon icon-volume-up" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
-                          </svg>
-                          <svg class="icon icon-volume-off" viewBox="0 0 24 24" fill="currentColor" style="display: none;">
-                            <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.21.05-.42.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>
-                          </svg>
-                        </button>
-                        <div class="slider-wrapper volume-slider-wrapper">
-                          <div class="slider-track-fill volume-track-fill" style="width: 85%;"></div>
-                          <input type="range" class="volume-slider" min="0" max="1" value="0.85" step="0.01" aria-label="Lautstärke">
-                        </div>
-                      </div>
-
-                      <button class="control-btn fullscreen-btn" aria-label="Vollbild">
-                        <svg class="icon icon-fullscreen-enter" viewBox="0 0 24 24" fill="currentColor">
-                          <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>
-                        </svg>
-                        <svg class="icon icon-fullscreen-exit" viewBox="0 0 24 24" fill="currentColor" style="display: none;">
-                          <path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/>
-                        </svg>
-                      </button>
-                    </div>
-                    </div>
-  
-                  </div>
-                  <ul class="event-recap__bilder">
-                    <li><img src="media/image/portrait-trio.webp" alt="" loading="lazy"></li>
-                    <li><img src="media/image/portrait-stairs.webp" alt="" loading="lazy"></li>
-                    <li><img src="media/image/band-forest.webp" alt="" loading="lazy"></li>
-                  </ul>
-                </div>
-              </div>
-            </article>
-          </div>
-          <script>
-            // Fächer: Hover (Desktop) oder Tippen/Tab (überall) holt einen Flyer nach vorn und zeigt rechts sein Event
-            document.querySelectorAll(".past-show button").forEach(function (button) {
-              function open() {
-                document.querySelectorAll(".past-show").forEach(function (show) {
-                  const isThis = show === button.parentElement;
-                  show.classList.toggle("is-open", isThis);
-                  show.firstElementChild.setAttribute("aria-expanded", isThis);
-                });
-                document.querySelectorAll("#upcoming [data-panel]").forEach(function (panel) {
-                  const aus = panel.dataset.panel !== button.dataset.event;
-                  panel.inert = aus;
-                  if (aus) panel.querySelectorAll("video").forEach(function (v) { v.pause(); });
-                });
-              }
-              button.addEventListener("click", open);
-              button.addEventListener("focus", open);
-              button.addEventListener("mouseenter", function () {
-                if (matchMedia("(hover: hover)").matches) open();
-              });
-            });
-          </script>
-        </div>
-      </section>
-
-      <section class="band" id="band" data-nav-section aria-labelledby="band-title">
-        <div class="section-inner">
-          <div class="band-intro">
-            <div data-reveal>
-              <p class="eyebrow nur-live">Das Trio</p>
-              <h2 id="band-title">Drei Cousins.<br><span class="band-title-line">Eine <span class="font-baskerville">Klangsprache.</span></span></h2>
-            </div>
-            <div data-reveal>
-              <blockquote class="nur-live">„Die Arrangements des Trios lassen stets Raum für Liveimprovisation.“</blockquote>
-              <p class="nur-live">Feine Linien von Geige, Gitarre und Bass treffen auf Gesang und Rap. Eigene Texte treten mit den Original-Lyrics in einen Dialog – mal zart, mal direkt, immer live.</p>
-              <p class="nur-vorschau">Feine Linien von Geige, Gitarre und Bass treffen auf Gesang und Rap. Eigene Texte treten mit den Original-Lyrics in einen Dialog – mal zart, mal direkt, immer live. Und jedes Arrangement lässt Raum, im Moment zu improvisieren.</p>
-            </div>
-          </div>
-
-          <div class="members-staggered" aria-label="Bandmitglieder">
-            <div class="member-card member-card--1" data-reveal>
-              <figure class="member-image">
-                <img src="media/image/benni.webp?v=korneck" alt="Benjamin Geggus mit Gitarre am Mikrofon" width="1277" height="1915" loading="lazy">
-                <figcaption class="photo-credit">Foto: Michael Korneck</figcaption>
-              </figure>
-              <article class="member-desc">
-                <p class="member-index">Gitarre / Stimme</p>
-                <h3>Benjamin Geggus</h3>
-                <p>Gitarrist, Sänger und Songwriter. Ausgebildet am Music College Regensburg und an der Hochschule für Kirchenmusik in Tübingen.</p>
-              </article>
-            </div>
-
-            <div class="member-card member-card--2" data-reveal>
-              <figure class="member-image">
-                <img src="media/image/ansgar.webp" alt="Ansgar Schwarzer" width="1277" height="1920" loading="lazy">
-              </figure>
-              <article class="member-desc">
-                <p class="member-index">Violine / Rap</p>
-                <h3>Ansgar Schwarzer</h3>
-                <p>Raptexte und Violinenklänge zwischen Liebeskummer, Sehnsucht nach Revolution und der Freude am Tanz.</p>
-              </article>
-            </div>
-
-            <div class="member-card member-card--3" data-reveal>
-              <figure class="member-image">
-                <img src="media/image/naemi.webp" alt="Eva Naemi Geggus" width="1277" height="1920" loading="lazy">
-              </figure>
-              <article class="member-desc member-desc--handschrift">
-                <img class="member-handschrift member-handschrift--kopf" src="media/image/naemi-handschrift-kopf.webp" alt="" width="478" height="200" loading="lazy" draggable="false">
-                <div class="visually-hidden">
-                  <p class="member-index">Stimme</p>
-                  <h3>Eva Naemi Geggus</h3>
-                  <p>Ihre warme, soulige Stimme prägt das Trio. Inspiriert von Lauryn Hill ist sie vor allem in der Berliner Jazz-Szene unterwegs.</p>
-                </div>
-              </article>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="booking" id="kontakt" data-nav-section aria-labelledby="booking-title">
-        <div class="booking-content">
-          <div data-reveal>
-            <p class="eyebrow nur-live">Booking</p>
-            <h2 id="booking-title"><span class="nur-live">Euer Abend. Unser Groove.</span><span class="nur-vorschau">Euer Abend,<br>unsere Musik.</span></h2>
-          </div>
-
-          <div class="booking-bottom" data-reveal>
-            <p>Festival, Konzert oder Event? Schickt uns eine Anfrage über das Formular oder meldet euch direkt bei uns.</p>
-
-            <div class="booking-links">
-              <a class="button-link" href="tel:+4915787940129">
-                <span>Telefon</span>
-                <svg class="button-link__icon nur-vorschau" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 3.5h3.5l1.7 4.3-2.2 1.4a11 11 0 0 0 6.8 6.8l1.4-2.2 4.3 1.7V19a1.5 1.5 0 0 1-1.5 1.5A16.5 16.5 0 0 1 3.5 5 1.5 1.5 0 0 1 5 3.5z"/></svg>
-                <span class="button-link__arrow nur-live" aria-hidden="true">↗</span>
-              </a>
-              <a class="button-link" href="https://www.instagram.com/triolemaitre" target="_blank" rel="noreferrer">
-                <span>Instagram</span>
-                <svg class="button-link__icon nur-vorschau" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.1"/><circle cx="17.4" cy="6.8" r="0.6"/></svg>
-                <span class="button-link__arrow nur-live" aria-hidden="true">↗</span>
-              </a>
-            </div>
-
-            <form id="bookingForm" action="/api/contact" method="POST" novalidate class="booking-form">
-              <!-- Honeypot -->
-              <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
-
-              <!-- Name Input -->
-              <div class="booking-form-group">
-                <label for="bookingName">Name / Veranstalter</label>
-                <input type="text" id="bookingName" name="name" class="booking-form-control" required autocomplete="name" placeholder="Euer Name">
-              </div>
-
-              <!-- Email Input -->
-              <div class="booking-form-group">
-                <label for="bookingEmail">E-Mail</label>
-                <input type="email" id="bookingEmail" name="email" class="booking-form-control" required autocomplete="email" placeholder="e-mail@beispiel.de">
-              </div>
-
-              <!-- Datum & Ort Row -->
-              <div class="booking-form-row">
-                <div class="booking-form-group">
-                  <label for="bookingDate">Datum <small class="nur-vorschau">(optional)</small></label>
-                  <input type="text" id="bookingDate" name="date" class="booking-form-control" autocomplete="off" placeholder="TT.MM.JJJJ">
-                </div>
-                <div class="booking-form-group">
-                  <label for="bookingLocation">Ort / Stadt</label>
-                  <input type="text" id="bookingLocation" name="location" class="booking-form-control" required autocomplete="address-level2" placeholder="z.B. Berlin">
-                </div>
-              </div>
-
-              <!-- Message TextArea -->
-              <div class="booking-form-group">
-                <label for="bookingMessage"><span class="nur-live">Details zum Event</span><span class="nur-vorschau">Erzählt uns vom Event</span></label>
-                <textarea id="bookingMessage" name="message" class="booking-form-control" required placeholder="Erzählt uns ein bisschen von der geplanten Veranstaltung (Rahmen, Dauer...)"></textarea>
-              </div>
-
-              <!-- Datenschutz Checkbox -->
-              <label class="booking-form-checkbox" for="bookingAcceptPrivacy">
-                <input type="checkbox" id="bookingAcceptPrivacy" name="privacy_notice_acknowledged" value="Ja" required>
-                <span>Ich habe die <a href="datenschutz.html" target="_blank">Datenschutzerklärung</a> zur Kenntnis genommen.</span>
-              </label>
-
-              <!-- Submit Button -->
-              <div>
-                <button type="submit" class="button-link btn-booking-submit">
-                  <span>Anfrage senden</span>
-                  <svg class="button-link__icon nur-vorschau" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg>
-                  <span class="button-link__arrow nur-live" aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </form>
-            <script>
-              // Vorschau: schwebende Labels brauchen das Label hinter dem Feld und einen leeren Platzhalter
-              if (VARIANTE !== "live") {
-                document.querySelectorAll("#bookingForm .booking-form-group").forEach(function (group) {
-                  const control = group.querySelector(".booking-form-control");
-                  control.placeholder = " ";
-                  control.after(group.querySelector("label"));
-                });
-              }
-            </script>
-          </div>
-        </div>
-
-        <figure class="booking-image">
-          <img src="media/image/portrait-garden.webp" alt="Die drei Mitglieder von Trio Lemaître an einer hellen Hauswand im Garten" width="1277" height="1920" loading="lazy">
-        </figure>
-      </section>
-
-      <footer id="footer"></footer>
-    </main>
+    <template id="extras-vorschau">
+      <link rel="stylesheet" href="styles/polaroid.css">
+      <link rel="stylesheet" href="styles/schallplatte.css?v=scroll-20261228">
+      <script src="polaroid.js?v=6"></script>
+      <script src="schallplatte.js?v=scroll-20261228"></script>
+      <script>
+        // Naemis Polaroid: Handschrift statt Text (der Text bleibt für Screenreader)
+        document.addEventListener("DOMContentLoaded", function () {
+          const text = document.querySelector(".member-card--3 .member-desc");
+          text.innerHTML = '<img class="member-handschrift member-handschrift--kopf" src="media/image/naemi-handschrift-kopf.webp" alt="" width="478" height="200" loading="lazy" draggable="false">'
+            + '<div class="visually-hidden">' + text.innerHTML + '</div>';
+        });
+      </script>
+    </template>
   </body>
 </html>

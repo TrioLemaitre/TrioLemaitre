@@ -1,4 +1,5 @@
-// Gips-Relief im Hero (nur Vorschau): das Video wird per WebGL2 als Relief in einer Teal-Gipswand gezeichnet.
+// Gips-Relief im Hero (nur Vorschau): das Video wird per WebGL2 in einer Teal-Gipswand gezeichnet.
+// Standard: die Helligkeit des Farbvideos bestimmt den Blauton. Zum Vergleich mit ?hero=tiefe: Relief aus dem Tiefenvideo.
 // Die Cursor-Spur lässt das Relief aus der Wand treten, danach sinkt es langsam wieder ein.
 // Ohne Maus, bei reduzierter Bewegung oder ohne WebGL2 bleibt das Video mit Teal-Filter wie bisher.
 function init_hero_relief() {
@@ -46,10 +47,21 @@ function init_hero_relief() {
     precision highp float;
     in vec2 uv; out vec4 o;
     uniform sampler2D video, spur; uniform vec2 res, cover;
-    uniform vec3 blau, blauHell;
+    uniform vec3 blau, blauHell; uniform bool helligkeit;
     const float R = 12.0, TIEFE = 260.0;
     float hoehe(vec2 p) { return texture(video, (p - 0.5) * cover + 0.5).r; }
+    // t = 0.5 ist die flache Wand (genau --color-blue), darunter dunkleres Blau, darüber --color-blue-light
+    vec3 blauton(float t) { return t < 0.5 ? mix(blau * 0.45, blau, t * 2.0) : mix(blau, blauHell, (t - 0.5) * 2.0); }
     void main() {
+      // Die Spur blendet nur die Schattierung ein (statt die Höhe anzuheben): sonst wirft die Spur selbst eine Scheibe mit Rand
+      float m = texture(spur, uv).r;
+      float sichtbar = mix(0.06, 1.0, m * m * (3.0 - 2.0 * m));
+      float korn = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+      if (helligkeit) {
+        float hell = dot(texture(video, (uv - 0.5) * cover + 0.5).rgb, vec3(0.2126, 0.7152, 0.0722));
+        o = vec4(blauton(clamp(mix(0.5, smoothstep(0.0, 0.85, hell), sichtbar) + korn * 0.03, 0.0, 1.0)), 1.0);
+        return;
+      }
       float h0 = hoehe(uv), summe = 0.0, gewicht = 0.0, mitte = 0.0;
       vec2 g = vec2(0.0);
       for (int i = 0; i < 16; i++) {
@@ -67,15 +79,9 @@ function init_hero_relief() {
       s /= 1.0 + length(s) * 0.6; // große Tiefensprünge (Silhouetten) als runde Kante statt dunkler Klippe
       vec3 n = normalize(vec3(-s, 1.0));
       vec3 l = normalize(vec3(-0.6, 0.7, 0.8));
-      // Die Spur blendet nur die Schattierung ein (statt die Höhe anzuheben): sonst wirft die Spur selbst eine Scheibe mit Rand
-      float m = texture(spur, uv).r;
-      float sichtbar = mix(0.06, 1.0, m * m * (3.0 - 2.0 * m));
       float licht = mix(l.z, dot(n, l), sichtbar);
-      float korn = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-      // t = 0.5 ist die flache Wand (genau --color-blue), darunter dunkleres Blau, darüber --color-blue-light
       float t = clamp(0.5 + (licht - l.z) * 2.4 - mulde * 4.0 * sichtbar + korn * 0.03, 0.0, 1.0);
-      vec3 farbe = t < 0.5 ? mix(blau * 0.45, blau, t * 2.0) : mix(blau, blauHell, (t - 0.5) * 2.0);
-      o = vec4(farbe, 1.0);
+      o = vec4(blauton(t), 1.0);
     }`;
 
   function programm(fs) {
@@ -93,10 +99,11 @@ function init_hero_relief() {
   const spurProg = programm(SPUR_FS);
   const reliefProg = programm(RELIEF_FS);
   if (!spurProg || !reliefProg) return;
-  // Tiefenvideo (hell = nah, erzeugt lokal mit Video Depth Anything Small) statt des Farbvideos
+  // Zusammenschnitt in Farbe oder als Tiefenvideo (hell = nah, erzeugt lokal mit Video Depth Anything Small), beide bildgleich
+  const tiefe = new URLSearchParams(location.search).get("hero") === "tiefe";
   const farbvideo = video.src;
-  if (video.dataset.tiefe) video.src = video.dataset.tiefe;
-  hero.classList.add("hat-tiefe"); // Video (jetzt Tiefe) und Blur-Linse sofort ausblenden, die Wand blendet ein
+  video.src = tiefe ? video.dataset.tiefe : video.dataset.helligkeit;
+  hero.classList.add("hat-tiefe"); // Video und Blur-Linse sofort ausblenden, die Wand blendet ein
   const ort = function (p, name) { return gl.getUniformLocation(p, name); };
 
   // Farben aus den CSS-Variablen der Seite (general.css)
@@ -106,6 +113,7 @@ function init_hero_relief() {
     return [0, 2, 4].map(function (i) { return parseInt(hex.slice(i, i + 2), 16) / 255; });
   }
   gl.useProgram(reliefProg);
+  gl.uniform1i(ort(reliefProg, "helligkeit"), tiefe ? 0 : 1);
   gl.uniform3fv(ort(reliefProg, "blau"), farbe("--color-blue", "#79a8ba"));
   gl.uniform3fv(ort(reliefProg, "blauHell"), farbe("--color-blue-light", "#a9c9d3"));
 

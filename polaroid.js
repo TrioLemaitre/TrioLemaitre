@@ -8,6 +8,7 @@ document.addEventListener("DOMContentLoaded", function () {
 function polaroid(karte) {
   const HALTEN = 250; // ms bis zum Anheben per Finger
   let griff = null;
+  karte.classList.add("ist-polaroid"); // für den Verschieben-Cursor (motion.js)
 
   function greifen(x, y) {
     const stil = getComputedStyle(karte);
@@ -25,7 +26,7 @@ function polaroid(karte) {
 
   // Neigung und Glanz zur Zeigerstelle, so wirkt das Polaroid räumlich.
   // Die Werte ziehen weich nach (auch beim Draufgehen und Verlassen), statt zu springen.
-  const RUHE = { kx: 0, ky: 0, gx: 30, gy: 20 }; // wie die Vorgaben in vorschau.css
+  const RUHE = { kx: 0, ky: 0, gx: 30, gy: 20 }; // wie die Vorgaben in polaroid.css
   const jetzt = Object.assign({}, RUHE), ziel = Object.assign({}, RUHE);
   let laeuft = false, zuletzt = 0;
 

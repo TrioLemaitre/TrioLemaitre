@@ -28,11 +28,17 @@
 
 html {
   box-sizing: border-box;
-  height: 100%;
-  overflow: hidden;
   background: var(--color-cream);
   color: var(--color-ink);
+  /* Die Seite selbst scrollt (nicht #content), sonst klappen Handy-Browser ihre Leisten nicht ein */
   scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--header-box-height) + (var(--header-top-offset) * 3));
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
 }
 
 *,
@@ -42,11 +48,7 @@ html {
 }
 
 body {
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
   margin: 0;
-  overflow: hidden;
   background: var(--color-cream);
   color: var(--color-ink);
   font-family: var(--font-display);
@@ -135,22 +137,11 @@ ol {
 }
 
 #content {
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
+  min-height: 100vh;
+  min-height: 100svh;
   padding-top: calc(var(--header-box-height) + (var(--header-top-offset) * 2));
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scroll-padding-top: calc(var(--header-box-height) + (var(--header-top-offset) * 3));
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  overflow-x: clip; /* nicht hidden: das machte #content wieder zum Scroll-Container */
   transition: opacity 300ms ease;
-  scroll-behavior: smooth;
-}
-
-#content::-webkit-scrollbar {
-  display: none;
 }
 
 .home #content {
@@ -354,9 +345,8 @@ article {
 
 .utility-page {
   display: grid;
-  min-height: calc(100vh - var(--header-box-height));
-  min-height: calc(100dvh - var(--header-box-height));
-  overflow: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
   place-items: center;
   padding: var(--page-gutter);
   background: var(--color-blue);
