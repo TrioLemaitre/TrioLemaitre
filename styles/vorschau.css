@@ -469,28 +469,28 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   }
 }
 
-/* Mobile: the same two-color bar, but as a full-width tab bar at the bottom edge. No logo, no menu button. */
+/* Mobile: the same two-color bar, but as a full-width tab bar at the top edge. No logo, no menu button. */
 @media (max-width: 800px) {
   body.vorschau {
     --header-row-height: 3.25rem;
   }
 
   body.vorschau #header {
-    top: auto;
-    bottom: 0;
+    top: 0;
     width: 100%;
     padding-inline: 0;
+    background: var(--color-ink); /* iOS 26 Safari tints its top edge with the background of a fixed bar there */
   }
 
-  /* Slides in from below instead of from above */
+  /* Full width, so it slides in without the scale */
   .js body.vorschau #header[id]:not(.is-shown) {
-    transform: translateY(100%);
+    transform: translateY(-100%);
   }
 
   body.vorschau #header .headerbox {
     width: 100%;
     grid-template-columns: 1fr;
-    border-width: 1px 0 0;
+    border-width: 0 0 1px;
   }
 
   body.vorschau #header .headerbox.headerbox-fill {
@@ -499,16 +499,12 @@ body.vorschau #header .headerbox :is(.site-navigation a, .menu-toggle, .nav-top)
   }
 
   body.vorschau #header.is-scrolled .headerbox {
-    box-shadow: 0 -0.3rem 1.2rem rgba(23, 23, 20, 0.2);
+    box-shadow: 0 0.3rem 1.2rem rgba(23, 23, 20, 0.2);
   }
 
-  /* Nothing covers the top any more; the page end must clear the bar instead */
+  /* Sections start right below the bar */
   html {
-    scroll-padding-top: 0;
-  }
-
-  body.vorschau #footer {
-    padding-bottom: var(--header-row-height);
+    scroll-padding-top: var(--header-box-height);
   }
 
   body.vorschau :is(.wordmark, .menu-toggle, .nav-top, .nav-artikel, .nav-booking__arrow) {
